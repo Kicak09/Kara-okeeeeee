@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reżyserka w Kieszeni — Sala 35mm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #0A090C;
+    --bg-panel: #131117;
+    --bg-elevated: #1B1822;
+    --ink-paper: #F3EFE6;
+    --ink-stone: #A39B8F;
+    --ink-dim: #666057;
+    --brass: #C9A25B;
+    --brass-hover: #E0BD79;
+    --brass-muted: rgba(201, 162, 91, 0.35);
+    --velvet-mid: #610B17;
+    --velvet-bright: #8A1224;
+    --hairline: rgba(243, 239, 230, 0.12);
+    --ok: #5dd39e;
+    --err: #e06c75;
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-void);
+    background-image: radial-gradient(ellipse 75% 35% at 50% 0%, rgba(201, 162, 91, 0.08) 0%, transparent 65%);
+    color: var(--ink-paper);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    padding: 0 0 72px;
+  }
+  .hidden { display: none !important; }
+
+  .pin-gate {
+    max-width: 360px; margin: 14vh auto 0; background: var(--bg-panel);
+    border: 1px solid var(--brass-muted); border-radius: 2px; padding: 28px 24px; text-align: center;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+  }
+  .pin-gate h1 { font-family: var(--font-serif); font-size: 32px; margin: 6px 0 8px; }
+  .pin-input {
+    width: 100%; text-align: center; letter-spacing: 0.45em; font-family: var(--font-mono);
+    font-size: 26px; font-weight: 700; padding: 12px; background: var(--bg-void);
+    color: var(--brass); border: 1px solid var(--brass-muted); border-radius: 2px; margin: 14px 0;
+  }
+
+  .sticky-top {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(10, 9, 12, 0.94); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--brass-muted);
+    padding: 12px 14px 10px;
+  }
+  .sticky-inner { max-width: 920px; margin: 0 auto; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brass); font-weight: 600; }
+  h1.title { font-family: var(--font-serif); font-size: 24px; margin: 1px 0 0; line-height: 1; }
+
+  .metrics { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .metric-pill {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 8px; border-radius: 2px; background: var(--bg-panel); border: 1px solid var(--hairline); color: var(--ink-paper);
+  }
+  .metric-pill strong { color: var(--brass); }
+
+  .tabs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tab-btn {
+    padding: 8px 6px; border-radius: 2px; background: var(--bg-panel);
+    border: 1px solid var(--hairline); color: var(--ink-stone);
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    cursor: pointer; transition: 0.12s;
+  }
+  .tab-btn.active { background: var(--brass); color: var(--bg-void); border-color: var(--brass); font-weight: 700; }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 14px; }
+
+  .card {
+    background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: 2px;
+    padding: 15px; margin-bottom: 12px;
+  }
+  .card.accent { border-color: var(--brass-muted); }
+  .card h2 {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--brass); margin: 0 0 11px; padding-bottom: 8px;
+    border-bottom: 1px solid rgba(243, 239, 230, 0.08);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .sub { font-size: 12px; color: var(--ink-stone); }
+
+  button {
+    cursor: pointer; border: 1px solid rgba(243, 239, 230, 0.16); background: var(--bg-elevated);
+    color: var(--ink-paper); border-radius: 2px; padding: 9px 12px;
+    font-family: var(--font-mono); font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    transition: 0.12s;
+  }
+  button:active { transform: scale(0.98); }
+  button.primary { background: var(--brass); color: var(--bg-void); border-color: var(--brass); font-weight: 700; }
+  button.danger { background: var(--velvet-mid); border-color: var(--velvet-bright); color: var(--ink-paper); }
+  button.sm { padding: 5px 8px; font-size: 10px; }
+  button.active { background: var(--brass); color: var(--bg-void); border-color: var(--brass); }
+
+  input {
+    width: 100%; background: var(--bg-void); border: 1px solid rgba(243, 239, 230, 0.16);
+    color: var(--ink-paper); border-radius: 2px; padding: 9px 11px; font-size: 14px; font-family: var(--font-sans);
+  }
+  input:focus { outline: none; border-color: var(--brass); }
+
+  .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  @media (max-width: 600px) { .phases { grid-template-columns: repeat(2, 1fr); } }
+  .tv-cmds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 2px;
+    background: var(--bg-void); border: 1px solid rgba(243, 239, 230, 0.15);
+    font-size: 13px; font-weight: 600; margin: 0 6px 6px 0; cursor: pointer;
+  }
+  .chip.selected { background: rgba(201, 162, 91, 0.18); border-color: var(--brass); color: var(--brass); }
+  .chip .x { opacity: 0.55; font-size: 11px; padding-left: 4px; }
+  .chip.used { opacity: 0.4; text-decoration: line-through; }
+
+  .round-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 11px; border-radius: 2px; background: var(--bg-void);
+    border: 1px solid rgba(243, 239, 230, 0.1); margin-bottom: 7px;
+  }
+  .round-row.current { border-color: var(--brass); background: rgba(201, 162, 91, 0.08); }
+  .score { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--brass); text-align: right; }
+
+  .mod-item {
+    padding: 10px 11px; border-radius: 2px; background: var(--bg-void);
+    border: 1px solid rgba(243, 239, 230, 0.1); margin-bottom: 7px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .mod-item.approved { border-left: 2px solid var(--ok); }
+  .mod-item.pending { border-left: 2px solid var(--brass); }
+
+  .qr-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .qr-img { width: 112px; height: 112px; border-radius: 2px; border: 1px solid var(--brass); background: #F3EFE6; padding: 4px; }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-elevated); border: 1px solid var(--brass); color: var(--ink-paper);
+    padding: 9px 16px; border-radius: 2px; font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: 0.1em; text-transform: uppercase; z-index: 99; box-shadow: 0 12px 30px rgba(0,0,0,0.75);
+  }
+</style>
+</head>
+<body>
+
+<div id="pinGate" class="pin-gate hidden">
+  <div class="kicker">Reżyserka w Kieszeni</div>
+  <h1>Podaj PIN Sali</h1>
+  <p class="sub">PIN wyświetla się w oknie serwera (domyślnie <strong>3535</strong>).</p>
+  <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter')submitPin()">
+  <button class="primary" style="width:100%" onclick="submitPin()">Odblokuj Reżyserkę</button>
+  <div id="pinErr" class="sub" style="color:var(--err);margin-top:10px"></div>
+</div>
+
+<div id="hostApp" class="hidden">
+  <div class="sticky-top">
+    <div class="sticky-inner">
+      <div class="top-row">
+        <div>
+          <div class="kicker">Reżyserka 35mm</div>
+          <h1 class="title">Pilot Prowadzącego</h1>
+        </div>
+        <div class="metrics">
+          <span class="metric-pill">Tel: <strong id="guestStat">0</strong></span>
+          <span class="metric-pill">Głosy: <strong id="voteStat">0/0</strong></span>
+        </div>
+      </div>
+      <div class="tabs-bar">
+        <button class="tab-btn active" id="tab-0" onclick="switchTab(0)">01 Scena</button>
+        <button class="tab-btn" id="tab-1" onclick="switchTab(1)">02 Publiczność</button>
+        <button class="tab-btn" id="tab-2" onclick="switchTab(2)">03 Kronika &amp; QR</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="pane-0">
+      <div class="card accent">
+        <h2><span>Tryb sali (TV + Telefony)</span><span class="sub" id="activePairBadge">Brak pary</span></h2>
+        <div class="phases">
+          <button class="phase-btn" data-p="foyer" onclick="setPhase('foyer')">Poczekalnia</button>
+          <button class="phase-btn" data-p="projection" onclick="setPhase('projection')">Projekcja</button>
+          <button class="phase-btn" data-p="voting" onclick="setPhase('voting')">Głosowanie</button>
+          <button class="phase-btn" data-p="antrakt" onclick="sendTvCmd('antrakt')">Antrakt</button>
+          <button class="phase-btn" data-p="gala" onclick="sendTvCmd('gala')">Gala</button>
+        </div>
+        <div class="tv-cmds">
+          <button onclick="sendTvCmd('use_traps')">Wrzuć 3 słowa na TV</button>
+          <button onclick="sendTvCmd('toggle_foyer_audio')">Audio Poczekalni</button>
+          <button onclick="sendTvCmd('drumroll')">Werbel na TV</button>
+          <button onclick="sendTvCmd('fanfare')">Fanfary na TV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Złośliwe wypchnięcie</span>
+          <span style="display:flex;gap:6px;align-items:center">
+            <span class="sub" id="pushCount">0 głosów</span>
+            <button class="sm" onclick="post('/api/host/push_clear',{})">Wyczyść</button>
+          </span>
+        </h2>
+        <div id="pushList" class="sub">Brak głosów na wypchnięcie.</div>
+      </div>
+
+      <div class="card">
+        <h2><span>Kolejka chętnych &rarr; Para na TV</span><span class="sub" id="volCount">0 osób</span></h2>
+        <div id="volList" style="margin-bottom:10px" class="sub">Nikt jeszcze się nie zgłosił z telefonu.</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="pairInput" placeholder="Wpisz parę lub kliknij osoby powyżej...">
+          <button class="primary" style="flex-shrink:0" onclick="stagePair()">Wystaw</button>
+        </div>
+        <div class="sub">Kliknięcie osób z wypchnięcia lub kolejki automatycznie dopisuje kolejną osobę z „&amp;”.</div>
+      </div>
+    </div>
+
+    <div id="pane-1" class="hidden">
+      <div class="card accent">
+        <h2>
+          <span>Co widzą goście (ON / OFF)</span>
+          <span style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="sm" onclick="applyFlagPreset('warmup')">Rozgrzewka</button>
+            <button class="sm" onclick="applyFlagPreset('full')">Pełny</button>
+            <button class="sm" onclick="applyFlagPreset('votes')">Tylko oceny</button>
+          </span>
+        </h2>
+        <div id="flagsGrid" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Moderacja Cytatów (Antrakt TV)</span>
+          <button class="sm" id="autoApproveBtn" onclick="post('/api/host/toggle_auto_approve',{})">Auto: WYŁ.</button>
+        </h2>
+        <div id="quoteList" class="sub">Brak cytatów od gości.</div>
+      </div>
+
+      <div class="card">
+        <h2><span>Słowa-pułapki od gości</span><span class="sub">Klik = użyte</span></h2>
+        <div id="trapList" class="sub">Brak słów od gości.</div>
+      </div>
+    </div>
+
+    <div id="pane-2" class="hidden">
+      <div class="card">
+        <h2><span>Kronika rund i oceny</span><span class="sub" id="roundsCount">0 rund</span></h2>
+        <div id="roundsList" class="sub">Rundy tworzą się automatycznie przy starcie projekcji na TV.</div>
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <input id="manualPair" placeholder="Ręczna runda: Para">
+          <input id="manualTitle" placeholder="Scena">
+          <button class="sm" onclick="addManualRound()">+ Dodaj</button>
+        </div>
+      </div>
+
+      <div class="card accent">
+        <h2>
+          <span>Wyniki Gali Finałowej</span>
+          <span style="display:flex;gap:6px;align-items:center">
+            <span class="sub" id="galaCount">Głosów: 0</span>
+            <button class="primary sm" id="galaRevealBtn" onclick="toggleGalaReveal()">Odsłoń na TV</button>
+          </span>
+        </h2>
+        <div id="galaResults" class="sub">Głosy pojawią się po uruchomieniu trybu Gala.</div>
+      </div>
+
+      <div class="card">
+        <h2><span>Kod QR &amp; Karta Wi-Fi</span></h2>
+        <div class="qr-row">
+          <img id="qrImg" class="qr-img" src="/qr.svg" alt="QR dla gości">
+          <div style="flex:1;min-width:170px">
+            <div class="sub">Link dla gości:</div>
+            <div id="guestUrlTxt" style="font-family:var(--font-mono);font-size:12px;color:var(--brass);word-break:break-all;margin:4px 0 8px"></div>
+            <button class="sm" onclick="copyGuestUrl()">Kopiuj link</button>
+            <div id="ipSwitcherWrap" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span class="sub">Wyczyść rundy, głosy, kolejkę i cytaty przed nową imprezą.</span>
+        <button class="danger sm" onclick="resetAll()">Reset wieczoru</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+let hostPin = localStorage.getItem('vk_host_pin') || '';
+let selectedVols = new Set();
+let lastState = null;
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+}
+
+function switchTab(idx) {
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('tab-' + i).classList.toggle('active', i === idx);
+    document.getElementById('pane-' + i).classList.toggle('hidden', i !== idx);
+  }
+}
+
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Host-Pin': hostPin },
+    body: JSON.stringify(body)
+  });
+  if (r.status === 403) {
+    showPinGate('Sesja wygasła — wpisz PIN.');
+    return null;
+  }
+  const data = await r.json();
+  if (data.state) {
+    lastState = data.state;
+    render(data.state);
+  } else {
+    fetchState();
+  }
+  return data;
+}
+
+function showPinGate(err) {
+  document.getElementById('hostApp').classList.add('hidden');
+  document.getElementById('pinGate').classList.remove('hidden');
+  document.getElementById('pinErr').textContent = err || '';
+}
+
+async function submitPin() {
+  const p = document.getElementById('pinInput').value.trim();
+  const r = await fetch('/api/host/verify_pin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: p })
+  });
+  const d = await r.json();
+  if (d.ok) {
+    hostPin = p;
+    localStorage.setItem('vk_host_pin', p);
+    startHost();
+  } else {
+    document.getElementById('pinErr').textContent = 'Nieprawidłowy PIN.';
+  }
+}
+
+async function boot() {
+  const r = await fetch('/api/host/verify_pin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: hostPin })
+  });
+  const d = await r.json();
+  if (d.ok) startHost();
+  else showPinGate('');
+}
+
+function startHost() {
+  document.getElementById('pinGate').classList.add('hidden');
+  document.getElementById('hostApp').classList.remove('hidden');
+  fetchState();
+  setInterval(fetchState, 2000);
+}
+
+async function fetchState() {
+  try {
+    const r = await fetch('/api/state?role=host', { headers: { 'X-Host-Pin': hostPin } });
+    const s = await r.json();
+    lastState = s;
+    render(s);
+  } catch (e) {}
+}
+
+function appendToPairInput(name) {
+  const inp = document.getElementById('pairInput');
+  const cur = inp.value.trim();
+  if (!cur) {
+    inp.value = name;
+  } else if (!cur.split('&').map(x => x.trim().toLowerCase()).includes(name.toLowerCase())) {
+    inp.value = cur + ' & ' + name;
+  }
+  toast('Para: ' + inp.value);
+}
+
+async function applyFlagPreset(preset) {
+  const map = {
+    warmup: { roundVoting: true, pushVoting: false, volunteers: true, trapWords: false, quotes: true, gala: false, lockDuringProjection: true },
+    full:   { roundVoting: true, pushVoting: true, volunteers: true, trapWords: true, quotes: true, gala: true, lockDuringProjection: true },
+    votes:  { roundVoting: true, pushVoting: false, volunteers: false, trapWords: false, quotes: false, gala: true, lockDuringProjection: true }
+  };
+  const cfg = map[preset];
+  if (!cfg) return;
+  for (const [k, v] of Object.entries(cfg)) {
+    await post('/api/host/toggle_flag', { key: k, value: v });
+  }
+  toast('Preset: ' + preset.toUpperCase());
+}
+
+function setPhase(p) {
+  post('/api/host/phase', { phase: p });
+  toast('Tryb: ' + p.toUpperCase());
+}
+
+function sendTvCmd(cmd) {
+  post('/api/host/tv_cmd', { cmd });
+  toast('Wysłano na TV');
+}
+
+function toggleVolSelect(gid, name) {
+  if (selectedVols.has(gid)) selectedVols.delete(gid);
+  else selectedVols.add(gid);
+  const chosenNames = (lastState?.volunteers || []).filter(v => selectedVols.has(v.guestId)).map(v => v.name);
+  if (chosenNames.length) document.getElementById('pairInput').value = chosenNames.join(' & ');
+  render(lastState);
+}
+
+async function stagePair() {
+  const pair = document.getElementById('pairInput').value.trim();
+  if (!pair) return;
+  const clearIds = Array.from(selectedVols);
+  selectedVols.clear();
+  await post('/api/host/stage_pair', { pair, clearVolunteerIds: clearIds });
+  document.getElementById('pairInput').value = '';
+  toast('Wystawiono: ' + pair);
+}
+
+async function addManualRound() {
+  const pair = document.getElementById('manualPair').value.trim();
+  const title = document.getElementById('manualTitle').value.trim();
+  if (!pair) return;
+  await post('/api/host/add_round', { pair, title: title || 'Scena specjalna', phase: 'voting' });
+  document.getElementById('manualPair').value = '';
+  document.getElementById('manualTitle').value = '';
+  toast('Dodano rundę');
+}
+
+function toggleGalaReveal() {
+  const next = !(lastState && lastState.galaRevealed);
+  post('/api/host/gala_reveal', { revealed: next });
+  toast(next ? 'Odsłonięto podium!' : 'Ukryto podium');
+}
+
+async function switchIp(ip) {
+  await post('/api/host/set_ip', { ip });
+  document.getElementById('qrImg').src = '/qr.svg?t=' + Date.now();
+  toast('Wi-Fi: ' + ip);
+}
+
+function copyGuestUrl() {
+  const u = document.getElementById('guestUrlTxt').textContent;
+  navigator.clipboard?.writeText(u);
+  toast('Skopiowano link');
+}
+
+function resetAll() {
+  if (confirm('Wyczyścić wszystkie rundy, głosy, kolejkę i cytaty?')) {
+    post('/api/host/reset_all', {});
+    toast('Zresetowano wieczór');
+  }
+}
+
+function render(s) {
+  if (!s) return;
+  document.getElementById('guestStat').textContent = s.guestCount;
+  document.getElementById('voteStat').textContent = `${s.currentRoundVoteCount}/${s.guestCount}`;
+  document.getElementById('activePairBadge').textContent = s.activePair ? ('Na scenie: ' + s.activePair) : 'Brak pary';
+  document.getElementById('roundsCount').textContent = s.rounds.length + ' rund';
+  document.getElementById('galaCount').textContent = `Głosów: ${s.galaVoteCount}/${s.guestCount}`;
+  document.getElementById('volCount').textContent = s.volunteers.length + ' osób';
+  document.getElementById('guestUrlTxt').textContent = s.guestUrl;
+
+  document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('active', b.dataset.p === s.phase));
+
+  const autoBtn = document.getElementById('autoApproveBtn');
+  autoBtn.textContent = s.autoApproveQuotes ? 'Auto: WŁ.' : 'Auto: WYŁ.';
+  autoBtn.classList.toggle('active', !!s.autoApproveQuotes);
+
+  const grBtn = document.getElementById('galaRevealBtn');
+  grBtn.textContent = s.galaRevealed ? 'Ukryj podium' : 'Odsłoń na TV';
+
+  const FLAG_LABELS = [
+    ['roundVoting', 'Ocena rundy (1–5)'],
+    ['pushVoting', 'Złośliwe wypchnięcie'],
+    ['volunteers', 'Kolejka chętnych'],
+    ['trapWords', 'Słowa-pułapki'],
+    ['quotes', 'Cytaty wieczoru'],
+    ['gala', 'Gala Finałowa'],
+    ['lockDuringProjection', 'Blokada w trakcie filmu']
+  ];
+  const fg = document.getElementById('flagsGrid');
+  if (fg && s.featureFlags) {
+    fg.innerHTML = FLAG_LABELS.map(([k, lbl]) => {
+      const on = !!s.featureFlags[k];
+      return `<button class="sm ${on ? 'active' : ''}" onclick="post('/api/host/toggle_flag',{key:'${k}'})">${on ? '✓ ' : '✕ '}${lbl}</button>`;
+    }).join('');
+  }
+
+  const pc = document.getElementById('pushCount');
+  const pl = document.getElementById('pushList');
+  if (pc && pl) {
+    pc.textContent = (s.pushVoteCount || 0) + ' głosów';
+    const rank = s.pushRanking || [];
+    pl.innerHTML = rank.length
+      ? rank.slice(0, 8).map(item =>
+          `<span class="chip" onclick="appendToPairInput('${esc(item.name).replace(/'/g, "\\'")}')"><strong>${esc(item.name)}</strong> <span class="sub">(${item.votes})</span></span>`
+        ).join('')
+      : '<span class="sub">Brak głosów na wypchnięcie.</span>';
+  }
+
+  const vl = document.getElementById('volList');
+  vl.innerHTML = s.volunteers.length
+    ? s.volunteers.map(v => `
+        <span class="chip ${selectedVols.has(v.guestId) ? 'selected' : ''}" onclick="toggleVolSelect('${esc(v.guestId)}','${esc(v.name)}')">
+          <span>${esc(v.name)}</span>
+          <span class="x" onclick="event.stopPropagation();post('/api/host/clear_volunteer',{guestId:'${esc(v.guestId)}'})">✕</span>
+        </span>
+      `).join('')
+    : '<span class="sub">Nikt jeszcze się nie zgłosił z telefonu.</span>';
+
+  const rl = document.getElementById('roundsList');
+  rl.innerHTML = s.rounds.length
+    ? s.rounds.slice().reverse().map(r => `
+        <div class="round-row ${r.id === s.currentRoundId ? 'current' : ''}">
+          <div>
+            <strong>#${r.num} — ${esc(r.pair)}</strong>
+            <div class="sub">${esc(r.title)} &bull; ${esc(r.roles)}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="score">${r.avgStars ? r.avgStars.toFixed(1) + ' ★' : '—'}<div class="sub">${r.voteCount} gł.</div></div>
+            <button class="sm" onclick="post('/api/host/select_round',{roundId:'${r.id}'})">Aktywna</button>
+            <button class="sm" onclick="if(confirm('Usunąć rundę?'))post('/api/host/delete_round',{roundId:'${r.id}'})">✕</button>
+          </div>
+        </div>
+      `).join('')
+    : '<div class="sub">Rundy tworzą się automatycznie przy starcie projekcji na TV.</div>';
+
+  const byId = Object.fromEntries(s.rounds.map(r => [r.id, r]));
+  const cats = [['bestPair','Najlepsza Para'],['absurd','Największy Absurd'],['punchline','Złota Puenta']];
+  const gr = document.getElementById('galaResults');
+  gr.innerHTML = s.galaVoteCount
+    ? cats.map(([k, lbl]) => {
+        const top = Object.entries(s.galaTally[k] || {}).sort((a,b) => b[1] - a[1]).slice(0, 3);
+        if (!top.length) return '';
+        return `<div style="margin-bottom:7px"><strong style="color:var(--brass)">${lbl}:</strong> ${top.map(([rid, c], i) => `${i+1}. ${esc(byId[rid]?.pair || '?')} (${c})`).join(' • ')}</div>`;
+      }).join('')
+    : '<div class="sub">Brak głosów finałowych.</div>';
+
+  const ql = document.getElementById('quoteList');
+  ql.innerHTML = s.quotes.length
+    ? s.quotes.slice(0, 20).map(q => `
+        <div class="mod-item ${q.approved ? 'approved' : 'pending'}">
+          <div style="min-width:0">
+            <div style="font-size:13px">„${esc(q.text)}”</div>
+            <div class="sub">${esc(q.roundLabel || 'Ze sceny')} &bull; ${esc(q.author)} ${q.approved ? '&bull; NA TV' : '&bull; OCZEKUJE'}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <button class="sm ${q.approved ? 'active' : ''}" onclick="post('/api/host/quote_approve',{id:'${q.id}'})">${q.approved ? '✓ TV' : 'Zatwierdź'}</button>
+            <button class="sm" onclick="post('/api/host/quote_delete',{id:'${q.id}'})">✕</button>
+          </div>
+        </div>
+      `).join('')
+    : '<div class="sub">Brak cytatów od gości.</div>';
+
+  const tl = document.getElementById('trapList');
+  tl.innerHTML = s.trapWords.length
+    ? s.trapWords.map(t => `
+        <span class="chip ${t.used ? 'used' : ''}">
+          <span onclick="post('/api/host/trap_used',{id:'${t.id}'})">${esc(t.text)} <small class="sub">(${esc(t.author)})</small></span>
+          <span class="x" onclick="post('/api/host/trap_delete',{id:'${t.id}'})">✕</span>
+        </span>
+      `).join('')
+    : '<div class="sub">Brak słów od gości.</div>';
+
+  const ipWrap = document.getElementById('ipSwitcherWrap');
+  ipWrap.innerHTML = (s.allIps && s.allIps.length > 1)
+    ? '<div class="sub" style="margin-bottom:5px">Wykryte adresy Wi-Fi:</div>' +
+      s.allIps.map(ip => `<button class="sm ${ip === s.activeIp ? 'active' : ''}" style="margin:0 5px 5px 0" onclick="switchIp('${ip}')">${ip}</button>`).join('')
+    : '';
+}
+
+boot();
+</script>
+</body>
+</html>
