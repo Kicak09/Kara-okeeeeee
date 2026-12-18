@@ -114,6 +114,17 @@
   }
   input:focus, select:focus { outline: none; border-color: var(--brass); }
   .wifi-form { display: grid; gap: 6px; flex: 1; min-width: 190px; }
+  .pilot-status { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; margin-bottom: 10px; }
+  .pilot-big { font-family: var(--font-mono); font-size: 26px; color: var(--brass); letter-spacing: 0.04em; }
+  .pilot-clip { font-family: var(--font-serif); font-size: 20px; line-height: 1.15; }
+  .pilot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .pilot-grid.two { grid-template-columns: repeat(2, 1fr); }
+  .pilot-grid.four { grid-template-columns: repeat(4, 1fr); }
+  .pilot-grid button { padding: 11px 6px; font-size: 11px; }
+  .pilot-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-stone, #A39B8F); margin: 10px 0 5px; }
+  button:disabled { opacity: 0.35; pointer-events: none; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #666; margin-right: 6px; vertical-align: middle; }
+  .dot.on { background: #34d399; }
 
   .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
   @media (max-width: 600px) { .phases { grid-template-columns: repeat(2, 1fr); } }
@@ -203,6 +214,111 @@
           <button onclick="sendTvCmd('drumroll')">Werbel na TV</button>
           <button onclick="sendTvCmd('fanfare')">Fanfary na TV</button>
         </div>
+      </div>
+
+      <div class="card accent" id="pilotCard">
+        <h2><span><span class="dot" id="tvDot"></span>Pilot TV</span><span class="sub" id="tvScreenLabel">TV niepołączony</span></h2>
+        <div class="pilot-status">
+          <div>
+            <div class="sub" id="pilotClipNo">Scena</div>
+            <div class="pilot-clip" id="pilotClip">Nie wylosowano</div>
+          </div>
+          <div class="pilot-big" id="pilotTime">--:--</div>
+        </div>
+
+        <div class="pilot-label">Scena</div>
+        <div class="pilot-grid">
+          <button data-tv="draw_clip">Losuj scenę</button>
+          <button data-tv="draw_time">Losuj czas</button>
+          <button class="primary" data-tv="start_show">▶ Start</button>
+        </div>
+        <div class="pilot-grid four">
+          <button data-tv="time_minus">−10 s</button>
+          <button data-tv="time_plus">+10 s</button>
+          <button data-tv="preview3s">Podgląd 3 s</button>
+          <button data-tv="tech_test">Próba tech.</button>
+        </div>
+        <div class="pilot-grid">
+          <button data-tv="time_mode" data-mode="warmup">Rozgrzewka</button>
+          <button data-tv="time_mode" data-mode="standard">Standard</button>
+          <button data-tv="time_mode" data-mode="final">Finał</button>
+        </div>
+
+        <div class="pilot-label">W trakcie projekcji</div>
+        <div class="pilot-grid four">
+          <button data-tv="pause_toggle" id="pilotPause">Pauza</button>
+          <button data-tv="restart">Od nowa</button>
+          <button data-tv="end_scene">Koniec sceny</button>
+          <button data-tv="mute_toggle" id="pilotMute">Dźwięk filmu</button>
+        </div>
+
+        <div class="pilot-label">Po scenie</div>
+        <div class="pilot-grid">
+          <button data-tv="original">Oryginał</button>
+          <button data-tv="chronicle_save">Para → Kronika</button>
+          <button class="primary" data-tv="next_round">Następna runda</button>
+        </div>
+
+        <div class="pilot-label">Plansze na TV</div>
+        <div class="pilot-grid">
+          <button data-tv="show_result">Wynik rundy</button>
+          <button data-tv="show_push">Wypchnięcie</button>
+          <button data-tv="announce_hide">Ukryj planszę</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="tvMessage" placeholder="Wiadomość na TV, np. 5 minut przerwy!" maxlength="120">
+          <button style="flex-shrink:0" onclick="sendTvMessage()">Pokaż</button>
+        </div>
+
+        <div class="pilot-label">Podpowiedzi dla aktorów</div>
+        <div class="pilot-grid">
+          <button data-tv="topic_draw" id="pilotTopic">Temat</button>
+          <button data-tv="keywords_draw" id="pilotKeywords">3 słowa</button>
+          <button data-tv="use_traps">Słowa gości</button>
+        </div>
+        <div class="sub" id="pilotPrompts"></div>
+
+        <div class="pilot-label">Obraz</div>
+        <div class="pilot-grid">
+          <button data-tv="filter_prev">◀ Filtr</button>
+          <button disabled id="pilotFilter" style="opacity:1">—</button>
+          <button data-tv="filter_next">Filtr ▶</button>
+        </div>
+        <div class="pilot-grid">
+          <button data-tv="letterbox_toggle" id="pilotLetterbox">Maska 2.39</button>
+          <button data-tv="calm_toggle" id="pilotCalm">Tryb spokojny</button>
+          <button data-tv="fullscreen_toggle" id="pilotFs">Pełny ekran</button>
+        </div>
+        <div class="pilot-grid">
+          <button data-tv="grain" data-level="off">Ziarno: brak</button>
+          <button data-tv="grain" data-level="subtle">Ziarno: lekkie</button>
+          <button data-tv="grain" data-level="cinema">Ziarno: kino</button>
+        </div>
+        <div class="pilot-grid four">
+          <button data-tv="slide" data-index="0">Instrukcja</button>
+          <button data-tv="slide" data-index="1">Panel sceny</button>
+          <button data-tv="qr_show">Pokaż QR</button>
+          <button data-tv="qr_hide">Ukryj QR</button>
+        </div>
+
+        <div class="pilot-label">Dźwięk</div>
+        <div class="pilot-grid four">
+          <button data-tv="drumroll">Werbel</button>
+          <button data-tv="fanfare">Fanfary</button>
+          <button data-tv="gong">Gong</button>
+          <button data-tv="sfx_toggle" id="pilotSfx">Efekty</button>
+        </div>
+        <div class="pilot-grid">
+          <button data-tv="foyer_prev">◀ Utwór</button>
+          <button data-tv="toggle_foyer_audio" id="pilotFoyer">Muzyka</button>
+          <button data-tv="foyer_next">Utwór ▶</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="sub" style="flex-shrink:0">Głośność poczekalni</span>
+          <input type="range" id="foyerVol" min="5" max="100" step="5" style="padding:0" onchange="sendTvCmd('foyer_volume',{pct:Number(this.value)},true)">
+          <span class="sub" id="foyerVolLbl" style="width:38px;text-align:right">--</span>
+        </div>
+        <div class="sub" id="pilotFoyerInfo" style="margin-top:4px"></div>
       </div>
 
       <div class="card">
@@ -492,9 +608,113 @@ function setPhase(p) {
   toast('Tryb: ' + p.toUpperCase());
 }
 
-function sendTvCmd(cmd) {
-  post('/api/host/tv_cmd', { cmd });
-  toast('Wysłano na TV');
+function sendTvCmd(cmd, payload, quiet) {
+  post('/api/host/tv_cmd', { cmd, payload: payload || {} });
+  if (!quiet) toast('Wysłano na TV');
+}
+
+function sendTvMessage() {
+  const inp = document.getElementById('tvMessage');
+  const text = inp.value.trim();
+  if (!text) return;
+  sendTvCmd('message', { text }, true);
+  inp.value = '';
+  toast('Wiadomość na TV');
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tv]');
+  if (!b || b.disabled) return;
+  const payload = {};
+  if (b.dataset.mode) payload.mode = b.dataset.mode;
+  if (b.dataset.level) payload.level = b.dataset.level;
+  if (b.dataset.index) payload.index = Number(b.dataset.index);
+  sendTvCmd(b.dataset.tv, payload, true);
+  b.style.transform = 'scale(0.95)';
+  setTimeout(() => { b.style.transform = ''; }, 120);
+});
+
+const TV_PHASE_LABELS = {
+  idle: 'Panel sceny', preview3s: 'Podgląd 3 s', curtain_opening: 'Kurtyna w górę', countdown: 'Odliczanie',
+  playing: 'PROJEKCJA', paused: 'PAUZA', ended: 'Koniec sceny'
+};
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+}
+
+function renderPilot(s) {
+  const t = s.tvStatus;
+  const online = Boolean(s.tvOnline && t);
+  document.getElementById('tvDot').classList.toggle('on', online);
+  document.querySelectorAll('#pilotCard [data-tv]').forEach(b => { b.disabled = !online; });
+  if (!online) {
+    document.getElementById('tvScreenLabel').textContent = 'TV niepołączony — uruchom aplikację na komputerze';
+    return;
+  }
+  let screen = TV_PHASE_LABELS[t.phase] || t.phase;
+  if (t.phase === 'idle' && t.slide === 0) screen = 'Instrukcja';
+  if (t.votingScreen) screen = 'Głosowanie';
+  if (t.intermission) screen = 'Antrakt';
+  if (t.gala) screen = 'Gala';
+  if (t.announce) screen += ' + plansza';
+  if (t.qrOpen) screen += ' + kody QR';
+  document.getElementById('tvScreenLabel').textContent = 'Na TV: ' + screen;
+
+  const idle = t.phase === 'idle';
+  const live = t.phase === 'playing' || t.phase === 'paused';
+  const ended = t.phase === 'ended';
+  document.getElementById('pilotClipNo').textContent = t.clipNumber ? ('Rolka #' + String(t.clipNumber).padStart(2, '0') + ' · zostało ' + t.clipsLeft + '/' + t.clipsTotal) : (t.clipsTotal ? ('Filmów: ' + t.clipsTotal + ', niezagranych: ' + t.clipsLeft) : 'Brak filmów na TV');
+  document.getElementById('pilotClip').textContent = t.hasDrawnClip || live || ended ? (t.clipTitle || '—') : 'Nie wylosowano';
+  document.getElementById('pilotTime').textContent = live ? fmtTime(t.remaining) : (t.hasDrawnTime ? fmtTime(t.duration) : '--:--');
+
+  const en = (cmd, on) => document.querySelectorAll(`#pilotCard [data-tv="${cmd}"]`).forEach(b => { b.disabled = !on; });
+  en('draw_clip', idle && t.clipsTotal > 0);
+  en('draw_time', idle && t.hasDrawnClip);
+  en('start_show', idle);
+  en('time_minus', idle && t.hasDrawnTime);
+  en('time_plus', idle && t.hasDrawnTime);
+  en('preview3s', idle && t.hasDrawnClip);
+  en('tech_test', idle);
+  en('time_mode', idle);
+  en('pause_toggle', live);
+  en('restart', live);
+  en('end_scene', live || ['curtain_opening', 'countdown', 'preview3s'].includes(t.phase));
+  en('original', ended || t.originalPreview);
+  en('chronicle_save', ended);
+  en('next_round', ended || t.originalPreview);
+  en('slide', idle);
+  en('topic_draw', idle);
+  en('keywords_draw', idle);
+  en('foyer_prev', t.foyerTracks > 0);
+  en('foyer_next', t.foyerTracks > 0);
+  en('announce_hide', t.announce);
+  en('qr_show', !t.qrOpen);
+  en('qr_hide', t.qrOpen);
+
+  document.querySelectorAll('#pilotCard [data-tv="time_mode"]').forEach(b => b.classList.toggle('active', b.dataset.mode === t.timeMode));
+  document.querySelectorAll('#pilotCard [data-tv="grain"]').forEach(b => b.classList.toggle('active', b.dataset.level === t.grain));
+  document.querySelectorAll('#pilotCard [data-tv="slide"]').forEach(b => b.classList.toggle('active', idle && Number(b.dataset.index) === t.slide));
+  const flag = (id, on, label) => { const b = document.getElementById(id); b.classList.toggle('active', !!on); if (label) b.textContent = label; };
+  flag('pilotPause', t.phase === 'paused', t.phase === 'paused' ? 'Wznów' : 'Pauza');
+  flag('pilotMute', !t.videoMuted, t.videoMuted ? 'Dźwięk filmu: WYŁ.' : 'Dźwięk filmu: WŁ.');
+  flag('pilotLetterbox', t.letterbox);
+  flag('pilotCalm', t.calm);
+  flag('pilotFs', t.fullscreen, t.fullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran');
+  flag('pilotSfx', t.sfx, t.sfx ? 'Efekty: WŁ.' : 'Efekty: WYŁ.');
+  flag('pilotTopic', t.topicEnabled, t.topicEnabled ? 'Nowy temat' : 'Temat');
+  flag('pilotKeywords', t.keywordsEnabled, t.keywordsEnabled ? 'Nowe 3 słowa' : '3 słowa');
+  flag('pilotFoyer', t.foyerPlaying, t.foyerTracks ? (t.foyerPlaying ? 'Muzyka: gra' : 'Muzyka: cisza') : 'Brak muzyki');
+  document.getElementById('pilotFilter').textContent = t.filter || '—';
+  const prompts = [];
+  if (t.topicEnabled && t.topic) prompts.push('Temat: ' + t.topic);
+  if (t.keywordsEnabled && t.keywords && t.keywords.length) prompts.push('Słowa: ' + t.keywords.join(', '));
+  document.getElementById('pilotPrompts').textContent = prompts.join(' · ');
+  const vol = document.getElementById('foyerVol');
+  if (document.activeElement !== vol) vol.value = t.foyerVolume;
+  document.getElementById('foyerVolLbl').textContent = t.foyerVolume + '%';
+  document.getElementById('pilotFoyerInfo').textContent = t.foyerTitle ? ('Utwór: ' + t.foyerTitle) : '';
 }
 
 function toggleVolSelect(gid, name) {
@@ -606,6 +826,7 @@ function render(s) {
   document.getElementById('volCount').textContent = s.volunteers.length + ' osób';
   document.getElementById('guestUrlTxt').textContent = s.guestUrl;
   renderWifi(s.wifi);
+  renderPilot(s);
 
   document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('active', b.dataset.p === s.phase));
 

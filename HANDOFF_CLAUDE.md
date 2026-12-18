@@ -43,3 +43,9 @@ Zobacz `README.md` (tag `v*` albo Actions → Run workflow).
 ## Znane ograniczenia
 - Brak płatnych certyfikatów: Windows SmartScreen i macOS Gatekeeper ostrzegają przy pierwszym uruchomieniu (instrukcja w `README.md`). Gdy pojawi się certyfikat, wystarczy ustawić sekrety `CSC_LINK` / `CSC_KEY_PASSWORD` w GitHub Actions.
 - Skala przezroczystości Tailwinda jest rozszerzona o 48/72/88/92/94 w `tailwind.config.js`, bo strony używają klas typu `bg-[#0A090C]/92`.
+
+## 1.1.0
+- Fazy z serwera (`phase`) TV stosuje w `vkApplyPhase` (tv.html); z TV wracają przez `vkSetPhaseFromTv`.
+- Pilot TV: host → `/api/host/tv_cmd` → `tvCmdQueue` (seq, ostatnie 30) → TV `vkRunTvCommand`. TV wysyła stan co 1 s na `/api/host/tv_status` (tylko w pamięci, broadcast tylko do hosta).
+- Dźwięki: `public/sounds/*.mp3`, generator `scripts/sounds/render_sounds.py` (próbki VSCO-2 CE).
+- Pełny ekran w Electronie przez `preload.js` (`window.salaApp`).

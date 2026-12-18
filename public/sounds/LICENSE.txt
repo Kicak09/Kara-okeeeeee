@@ -1,0 +1,7 @@
+Efekty dźwiękowe Sali Projekcyjnej 35mm
+
+drumroll.mp3, fanfare_applause.mp3, gong.mp3 zostały złożone ze sampli
+VSCO-2 Community Edition (Versilian Studios), licencja CC0 1.0 (domena publiczna):
+https://github.com/sgossner/VSCO-2-CE
+Oklaski w fanfare_applause.mp3 są syntetyczne (symulacja publiczności).
+Skrypt generujący: scripts/sounds/render_sounds.py

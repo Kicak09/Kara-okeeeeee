@@ -10,7 +10,7 @@ Instalator buduje GitHub, nie trzeba niczego instalować na swoim komputerze.
 
 **Sposób 2, ręcznie:** zakładka **Actions** → **Build Sala 35mm (.exe & .dmg)** → **Run workflow**. Gotowy plik jest na dole strony uruchomienia, w sekcji **Artifacts** (spakowane w ZIP).
 
-Plik do pobrania: **`Sala35mm-Setup-1.0.0.exe`** (Windows 10 / 11).
+Plik do pobrania: **`Sala35mm-Setup-1.1.0.exe`** (Windows 10 / 11).
 
 Wersja na macOS (`.dmg`) buduje się tylko po zaznaczeniu opcji **„Zbuduj też wersję na macOS”** przy ręcznym uruchomieniu (sposób 2).
 
@@ -51,3 +51,9 @@ npm run build:win-local  # instalator .exe na Linuksie/macOS, bez Wine (wynik w 
 ```
 
 Więcej szczegółów technicznych jest w `HANDOFF_CLAUDE.md`.
+
+## Nowości w 1.1.0
+
+- **Tryby z telefonu hosta zmieniają ekran TV**: Poczekalnia, Projekcja (sama losuje scenę i odpala odliczanie), Głosowanie (tablica głosów na TV) i Antrakt. Zmiany zrobione na komputerze wracają też na telefon.
+- **Pilot TV w Reżyserce**: z telefonu sterujesz wszystkim, co jest na ekranie: losowanie sceny i czasu, start, pauza, restart, koniec sceny, wyciszenie, oryginał, kolejna runda, filtry, kadr, ziarno, pełny ekran, slajdy, QR, temat, słowa-klucze, werbel, fanfary, gong, muzyka w poczekalni, pokazanie wyniku i dowolny komunikat na ekranie. Pilot pokazuje, czy TV jest online i co jest teraz na ekranie.
+- **Prawdziwe dźwięki** werbla, fanfar z oklaskami i gongu, nagrane z instrumentów (biblioteka próbek VSCO-2 CE, domena publiczna CC0).

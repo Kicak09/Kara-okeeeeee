@@ -36,6 +36,7 @@ function createDefaultState() {
     wifi: { ssid: "", password: "", security: "WPA", hidden: false },
     tvCmdSeq: 0,
     lastTvCmd: null,
+    tvCmdQueue: [],
     updatedAt: Date.now()
   };
 }
@@ -134,6 +135,10 @@ function startServer(options = {}) {
   }
 
   let STATE = loadState();
+  if (!Array.isArray(STATE.tvCmdQueue)) STATE.tvCmdQueue = [];
+  // Stan ekranu TV raportowany co sekundę przez sam TV; tylko w pamięci, nie na dysku.
+  let TV_STATUS = null;
+  let TV_STATUS_AT = 0;
   STATE.wifi = normalizeWifi(STATE.wifi);
   let detectedSsid = "";
   detectCurrentSsid().then((ssid) => {
@@ -172,13 +177,18 @@ function startServer(options = {}) {
     }
   }
 
-  function scheduleBroadcast() {
+  let broadcastHostOnly = true;
+  function scheduleBroadcast(hostOnly = false) {
+    if (!hostOnly) broadcastHostOnly = false;
     if (broadcastTimer || !SSE_CLIENTS.size) return;
     // Krótkie okno zbiera kilka zmian naraz (np. preset przełączników) w jedną wiadomość.
     broadcastTimer = setTimeout(() => {
       broadcastTimer = null;
+      const hostOnly = broadcastHostOnly;
+      broadcastHostOnly = true;
       const cache = {};
       for (const client of SSE_CLIENTS) {
+        if (hostOnly && !client.includeHost) continue;
         const key = String(client.includeHost);
         if (!cache[key]) cache[key] = computeSummary(client.includeHost);
         sseWrite(client, "state", personalizeState(cache[key], client));
@@ -291,6 +301,13 @@ function startServer(options = {}) {
       pushRanking,
       tvCmdSeq: STATE.tvCmdSeq || 0,
       lastTvCmd: STATE.lastTvCmd || null,
+      ...(includeHostExtras
+        ? {
+            tvCmds: STATE.tvCmdQueue || [],
+            tvStatus: TV_STATUS,
+            tvOnline: Boolean(TV_STATUS) && Date.now() - TV_STATUS_AT < 8000
+          }
+        : {}),
       updatedAt: STATE.updatedAt
     };
   }
@@ -369,6 +386,7 @@ function startServer(options = {}) {
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".ico": "image/x-icon",
+    ".mp3": "audio/mpeg",
     ".txt": "text/plain; charset=utf-8"
   };
 
@@ -668,10 +686,23 @@ function startServer(options = {}) {
           return sendJson(res, { ok: true, state: computeSummary(true) });
         }
 
+        if (p === "/api/host/tv_status") {
+          const raw = JSON.stringify(body || {});
+          if (raw.length < 20000) {
+            TV_STATUS = body;
+            TV_STATUS_AT = Date.now();
+            scheduleBroadcast(true);
+          }
+          return sendJson(res, { ok: true });
+        }
+
         if (p === "/api/host/tv_cmd") {
-          const cmd = String(body.cmd || "").trim();
+          const cmd = String(body.cmd || "").trim().slice(0, 40);
+          const payload = body.payload && typeof body.payload === "object" ? body.payload : {};
           STATE.tvCmdSeq = (STATE.tvCmdSeq || 0) + 1;
-          STATE.lastTvCmd = { seq: STATE.tvCmdSeq, cmd, payload: body.payload || {}, ts: Date.now() };
+          STATE.lastTvCmd = { seq: STATE.tvCmdSeq, cmd, payload, ts: Date.now() };
+          // Kolejka: kilka szybkich kliknięć pod rząd nie gubi komend.
+          STATE.tvCmdQueue = (STATE.tvCmdQueue || []).concat([STATE.lastTvCmd]).slice(-30);
           if (cmd === "antrakt") STATE.phase = "antrakt";
           else if (cmd === "gala") STATE.phase = "gala";
           else if (cmd === "foyer") STATE.phase = "foyer";
@@ -700,10 +731,13 @@ function startServer(options = {}) {
           const keepPin = STATE.pin || "3535";
           const keepIp = STATE.selectedIp || ALL_IPS[0];
           const keepWifi = STATE.wifi;
+          const keepSeq = STATE.tvCmdSeq || 0;
           STATE = createDefaultState();
           STATE.pin = keepPin;
           STATE.selectedIp = keepIp;
           STATE.wifi = normalizeWifi(keepWifi);
+          // Numeracja komend TV musi rosnąć dalej, inaczej TV ignorowałby nowe komendy.
+          STATE.tvCmdSeq = keepSeq;
           saveState();
           return sendJson(res, { ok: true, state: computeSummary(true) });
         }

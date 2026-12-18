@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, powerSaveBlocker, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, powerSaveBlocker, dialog, ipcMain } = require("electron");
 const path = require("path");
 const { startServer } = require("./server");
 
@@ -103,11 +103,18 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, "preload.js"),
       backgroundThrottling: false
     }
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
+
+  const notifyFullscreen = () => {
+    if (mainWindow) mainWindow.webContents.send("sala:fullscreen-changed", mainWindow.isFullScreen());
+  };
+  mainWindow.on("enter-full-screen", notifyFullscreen);
+  mainWindow.on("leave-full-screen", notifyFullscreen);
 
   // Linki prowadzące poza aplikację otwieramy w zwykłej przeglądarce.
   const isAppUrl = (url) => url.startsWith(`http://127.0.0.1:${serverPort}/`);
@@ -128,6 +135,13 @@ function createWindow() {
     mainWindow = null;
   });
 }
+
+ipcMain.handle("sala:toggle-fullscreen", () => {
+  if (!mainWindow) return false;
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+  return mainWindow.isFullScreen();
+});
+ipcMain.handle("sala:is-fullscreen", () => Boolean(mainWindow && mainWindow.isFullScreen()));
 
 function shutdown() {
   if (sleepBlockerId !== null && powerSaveBlocker.isStarted(sleepBlockerId)) {
