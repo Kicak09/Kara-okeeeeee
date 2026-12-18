@@ -22,10 +22,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build Windows installer (.exe)
         if: matrix.os == 'windows-latest'
@@ -45,3 +46,28 @@ jobs:
             dist/*.exe
             dist/*.dmg
           if-no-files-found: error
+
+  # Po wypchnięciu tagu (np. v1.0.0) instalatory trafiają też do zakładki Releases,
+  # skąd można je pobrać bez logowania i bez rozpakowywania ZIP-ów z Actions.
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Sala Projekcyjna 35mm $GITHUB_REF_NAME" \
+            --notes "Windows: Sala35mm-Setup-*.exe. macOS: plik -arm64.dmg dla Maców z procesorem Apple (M1 i nowsze), -x64.dmg dla starszych Maców z procesorem Intel."

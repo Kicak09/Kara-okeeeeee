@@ -7,21 +7,24 @@
   "scripts": {
     "start": "electron .",
     "server": "node server.js",
-    "build:win": "electron-builder --win --publish never",
-    "build:mac": "electron-builder --mac --publish never"
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./public/tailwind.css --minify",
+    "build:win": "npm run build:css && electron-builder --win --publish never",
+    "build:mac": "npm run build:css && electron-builder --mac --publish never"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "tailwindcss": "^3.4.19"
   },
   "build": {
     "appId": "pl.sala35mm.videokaraoke",
     "productName": "Sala Projekcyjna 35mm",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "main.js",
@@ -38,17 +41,22 @@
           ]
         }
       ],
-      "artifactName": "Sala35mm-Setup-${version}.${ext}"
+      "artifactName": "Sala35mm-Setup-${version}.${ext}",
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": true,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Sala Projekcyjna 35mm"
+      "shortcutName": "Sala Projekcyjna 35mm",
+      "include": "build/installer.nsh",
+      "runAfterFinish": true
     },
     "mac": {
       "category": "public.app-category.entertainment",
+      "icon": "build/icon.png",
       "target": [
         {
           "target": "dmg",
@@ -58,7 +66,22 @@
           ]
         }
       ],
-      "artifactName": "Sala35mm-${version}-${arch}.${ext}"
+      "artifactName": "Sala35mm-${version}-${arch}.${ext}",
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Telefony gości łączą się z aplikacją przez Twoją sieć Wi-Fi."
+      }
+    },
+    "afterPack": "build/afterPack.js",
+    "dmg": {
+      "title": "Sala Projekcyjna 35mm"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo"
     }
-  }
+  },
+  "author": "Sala Projekcyjna 35mm"
 }

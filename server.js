@@ -361,6 +361,45 @@ function startServer(options = {}) {
     res.end(raw);
   }
 
+  // Pliki pomocnicze (fonty, CSS Tailwinda) — wszystko lokalnie, bez internetu.
+  const STATIC_TYPES = {
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".txt": "text/plain; charset=utf-8"
+  };
+
+  function serveStatic(res, urlPath) {
+    let rel;
+    try {
+      rel = decodeURIComponent(urlPath);
+    } catch (_) {
+      return false;
+    }
+    const type = STATIC_TYPES[path.extname(rel).toLowerCase()];
+    if (!type) return false;
+    const root = path.resolve(publicDir);
+    const full = path.resolve(root, "." + rel);
+    if (!full.startsWith(root + path.sep)) return false;
+    let raw;
+    try {
+      raw = fs.readFileSync(full);
+    } catch (_) {
+      return false;
+    }
+    res.writeHead(200, {
+      "Content-Type": type,
+      // CSS/JS zmieniają się z wersją aplikacji, fonty i obrazki nie.
+      "Cache-Control": /\.(css|js)$/.test(full) ? "no-cache" : "public, max-age=604800",
+      "Content-Length": raw.length
+    });
+    res.end(raw);
+    return true;
+  }
+
   function readJson(req) {
     return new Promise((resolve, reject) => {
       const chunks = [];
@@ -464,6 +503,8 @@ function startServer(options = {}) {
         res.on("error", drop);
         return;
       }
+
+      if (serveStatic(res, p)) return;
 
       res.writeHead(404);
       res.end("Not found");

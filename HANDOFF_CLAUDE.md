@@ -5,32 +5,41 @@ Gotowa baza projektu desktopowego (**Windows `.exe`** + **macOS `.dmg`**) z wbud
 ## Struktura projektu
 ```text
 .
-├── main.js                       # Proces główny Electrona (startuje serwer + okno TV)
-├── server.js                     # Wbudowany serwer Wi-Fi (HTTP + API + QR SVG offline)
+├── main.js                       # Proces główny Electrona (serwer + okno TV, jedna instancja, ekran nie gaśnie)
+├── server.js                     # Wbudowany serwer Wi-Fi (HTTP + API + SSE /api/events + QR SVG offline)
 ├── package.json                  # Zależności i konfiguracja electron-builder (.exe / .dmg)
-├── .github/workflows/build.yml   # Automatyczne budowanie .exe i .dmg w GitHub Actions
+├── tailwind.config.js, src/      # Źródło CSS Tailwinda -> public/tailwind.css (npm run build:css)
+├── build/
+│   ├── icon.svg / icon.png       # Ikona aplikacji (z PNG electron-builder robi .ico i .icns)
+│   ├── installer.nsh             # Windows: reguła zapory dla aplikacji (instalacja / odinstalowanie)
+│   └── afterPack.js              # macOS: podpis ad-hoc, bez niego Mac M1+ zgłasza "aplikacja uszkodzona"
+├── .github/workflows/build.yml   # GitHub Actions: .exe i .dmg; przy tagu v* także GitHub Release
 └── public/
-    ├── tv.html                   # Ekran TV 35mm (13 filtrów, kurtyna, 8BitDo, IndexedDB, QR)
-    ├── host.html                 # Reżyserka w Kieszeni (PIN 3535, 3 zakładki, przełączniki ON/OFF)
-    └── guest.html                # Bilet Gościa 35mm (oceny, wypchnięcie, tarcza, cytaty, słowa)
+    ├── tv.html                   # Ekran TV 35mm (13 filtrów, kurtyna, 8BitDo, IndexedDB, 3 kody QR)
+    ├── host.html                 # Reżyserka w Kieszeni (PIN 3535, 3 zakładki, ustawienia Wi-Fi)
+    ├── guest.html                # Bilet Gościa 35mm (oceny, wypchnięcie, tarcza, cytaty, słowa)
+    ├── tailwind.css              # Skompilowany Tailwind (zamiast CDN)
+    └── fonts/                    # Fonty woff2 (latin + latin-ext), licencja OFL
 ```
 
 ## Uruchomienie lokalne (dev)
 ```bash
 npm install
 npm start          # uruchamia pełną aplikację Electron z wbudowanym serwerem
-# albo sam serwer bez Electrona:
-npm run server
+npm run server     # sam serwer bez Electrona
+npm run build:css  # po dodaniu nowych klas Tailwinda w public/*.html
 ```
 
-## Budowanie instalatorów przez GitHub Actions (bez posiadania Windowsa i Maca)
-1. Utwórz nowe repozytorium na GitHubie i wrzuć zawartość tego folderu.
-2. Wejdź w zakładkę **Actions** → **Build Sala 35mm (.exe & .dmg)** → kliknij **Run workflow**.
-3. Po ~3–5 minutach pobierz gotowe artefakty: `Sala35mm-Setup-1.0.0.exe` (Windows) oraz `Sala35mm-1.0.0-arm64.dmg` / `x64.dmg` (macOS).
+## Budowanie instalatorów
+Zobacz `README.md` (tag `v*` albo Actions → Run workflow).
 
-## Co warto jeszcze dopiąć w Claude (opcjonalna lista zadań)
-1. **100% tryb offline bez CDN:** `public/tv.html` ładuje Tailwinda z `cdn.tailwindcss.com` oraz fonty z Google Fonts (`Cormorant Garamond`, `IBM Plex Mono`, `Plus Jakarta Sans`). Warto skompilować CSS Tailwinda lokalnie do `public/styles.css` i dorzucić pliki `.woff2` lokalnie, żeby aplikacja wyglądała idealnie nawet bez dostępu do internetu.
-2. **Ikony aplikacji:** dodać `build/icon.ico` (Windows) i `build/icon.icns` (macOS) w estetyce 35mm (złota szpula na matowej czerni `#0A090C`) i podpiąć je w `package.json`.
-3. **Wykrywanie zmiany sieci / portów:** `server.js` automatycznie szuka wolnego portu od `8080` w górę i zapisuje `dane_wieczoru.json` w `app.getPath('userData')`. Warto dodać w `tv.html` czytanie aktualnego numeru portu (już działa przez `s.guestUrl` z `/api/state`).
-4. ~~**WebSocket / SSE**~~ — zrobione: `/api/events` (SSE) wysyła stan do TV, Reżyserki i gości natychmiast po każdej zmianie; polling co 2 s włącza się tylko awaryjnie, gdy połączenie SSE zniknie.
-5. ~~**Kod QR do Wi-Fi**~~ — zrobione: nazwę sieci i hasło ustawia się w Reżyserce (zakładka 3) albo w oknie QR na TV; TV pokazuje kod `WIFI:` łączący telefon z siecią jednym skanem. Hasło widzi tylko TV i Reżyserka (z PIN-em).
+## Zrobione
+1. **100% offline:** Tailwind kompilowany lokalnie (`public/tailwind.css`), fonty lokalnie w `public/fonts/`. Żadna strona nie pobiera niczego z internetu.
+2. **Ikony aplikacji:** `build/icon.png` (1024 px), z której electron-builder generuje `.ico` i `.icns`; `public/apple-touch-icon.png` dla telefonów.
+3. **Wykrywanie portu:** `server.js` szuka wolnego portu od `8080` do `8090`; adresy w kodach QR biorą się z `/api/state` i `/api/events`.
+4. **SSE:** `/api/events` wysyła stan do TV, Reżyserki i gości natychmiast po każdej zmianie. Polling co 2 s włącza się tylko awaryjnie, gdy połączenie SSE zniknie.
+5. **Kod QR do Wi-Fi:** nazwę sieci i hasło ustawia się w Reżyserce (zakładka 3) albo w oknie QR na TV. Hasło dostaje tylko TV i Reżyserka (z PIN-em).
+
+## Znane ograniczenia
+- Brak płatnych certyfikatów: Windows SmartScreen i macOS Gatekeeper ostrzegają przy pierwszym uruchomieniu (instrukcja w `README.md`). Gdy pojawi się certyfikat, wystarczy ustawić sekrety `CSC_LINK` / `CSC_KEY_PASSWORD` w GitHub Actions.
+- Skala przezroczystości Tailwinda jest rozszerzona o 48/72/88/92/94 w `tailwind.config.js`, bo strony używają klas typu `bg-[#0A090C]/92`.
