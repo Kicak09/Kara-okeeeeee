@@ -2,6 +2,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { execFile } = require("child_process");
 const QRCode = require("qrcode");
 
 const DEFAULT_FLAGS = {
@@ -32,6 +33,7 @@ function createDefaultState() {
     pushVotes: {},
     shieldedGuests: [],
     featureFlags: { ...DEFAULT_FLAGS },
+    wifi: { ssid: "", password: "", security: "WPA", hidden: false },
     tvCmdSeq: 0,
     lastTvCmd: null,
     updatedAt: Date.now()
@@ -62,6 +64,52 @@ function detectAllIps() {
   return ips.length ? ips : ["127.0.0.1"];
 }
 
+const WIFI_SECURITY = ["WPA", "WEP", "nopass"];
+
+function normalizeWifi(w) {
+  const src = w && typeof w === "object" ? w : {};
+  const security = WIFI_SECURITY.includes(src.security) ? src.security : "WPA";
+  return {
+    ssid: String(src.ssid || "").slice(0, 64),
+    password: security === "nopass" ? "" : String(src.password || "").slice(0, 128),
+    security,
+    hidden: Boolean(src.hidden)
+  };
+}
+
+// Format rozumiany przez aparaty iPhone'a i Androida: zeskanuj -> "Połącz z siecią".
+function escapeWifiField(v) {
+  return String(v).replace(/([\\;,:"])/g, "\\$1");
+}
+
+function buildWifiQrText(wifi) {
+  const w = normalizeWifi(wifi);
+  if (!w.ssid) return "";
+  let txt = `WIFI:T:${w.security};S:${escapeWifiField(w.ssid)};`;
+  if (w.security !== "nopass") txt += `P:${escapeWifiField(w.password)};`;
+  if (w.hidden) txt += "H:true;";
+  return txt + ";";
+}
+
+// Najlepsza próba odczytania nazwy aktualnej sieci Wi-Fi (tylko jako podpowiedź).
+function detectCurrentSsid() {
+  return new Promise((resolve) => {
+    const done = (re) => (err, stdout) => {
+      if (err || !stdout) return resolve("");
+      const m = String(stdout).match(re);
+      resolve(m ? m[1].trim() : "");
+    };
+    const opts = { timeout: 3000, windowsHide: true };
+    if (process.platform === "win32") {
+      execFile("netsh", ["wlan", "show", "interfaces"], opts, done(/^\s*SSID\s*:\s*(.+)$/m));
+    } else if (process.platform === "darwin") {
+      execFile("networksetup", ["-getairportnetwork", "en0"], opts, done(/Network:\s*(.+)$/m));
+    } else {
+      execFile("iwgetid", ["-r"], opts, done(/^(.+)$/m));
+    }
+  });
+}
+
 function startServer(options = {}) {
   const publicDir = options.publicDir || path.join(__dirname, "public");
   const dataDir = options.dataDir || __dirname;
@@ -86,6 +134,12 @@ function startServer(options = {}) {
   }
 
   let STATE = loadState();
+  STATE.wifi = normalizeWifi(STATE.wifi);
+  let detectedSsid = "";
+  detectCurrentSsid().then((ssid) => {
+    detectedSsid = ssid;
+    if (ssid) scheduleBroadcast();
+  });
   if (!ALL_IPS.includes(STATE.selectedIp)) {
     STATE.selectedIp = ALL_IPS[0];
   }
@@ -103,7 +157,39 @@ function startServer(options = {}) {
     try {
       fs.writeFileSync(dataFile, JSON.stringify(STATE, null, 2), "utf-8");
     } catch (_) {}
+    scheduleBroadcast();
   }
+
+  // --- SSE: natychmiastowe powiadomienia telefonów i TV o każdej zmianie ---
+  const SSE_CLIENTS = new Set();
+  let broadcastTimer = null;
+
+  function sseWrite(client, event, payload) {
+    try {
+      client.res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+    } catch (_) {
+      SSE_CLIENTS.delete(client);
+    }
+  }
+
+  function scheduleBroadcast() {
+    if (broadcastTimer || !SSE_CLIENTS.size) return;
+    // Krótkie okno zbiera kilka zmian naraz (np. preset przełączników) w jedną wiadomość.
+    broadcastTimer = setTimeout(() => {
+      broadcastTimer = null;
+      const cache = {};
+      for (const client of SSE_CLIENTS) {
+        const key = String(client.includeHost);
+        if (!cache[key]) cache[key] = computeSummary(client.includeHost);
+        sseWrite(client, "state", personalizeState(cache[key], client));
+      }
+    }, 25);
+  }
+
+  const heartbeat = setInterval(() => {
+    for (const client of SSE_CLIENTS) sseWrite(client, "ping", Date.now());
+  }, 15000);
+  if (heartbeat.unref) heartbeat.unref();
 
   function checkRateLimit(guestId, action, cooldownMs = 5000) {
     const now = Date.now();
@@ -193,6 +279,14 @@ function startServer(options = {}) {
       guestCount: Object.keys(STATE.guests || {}).length,
       guestNames,
       featureFlags: flags,
+      wifi: {
+        ssid: STATE.wifi.ssid,
+        security: STATE.wifi.security,
+        hidden: STATE.wifi.hidden,
+        configured: Boolean(STATE.wifi.ssid),
+        detectedSsid,
+        ...(includeHostExtras ? { password: STATE.wifi.password } : {})
+      },
       pushVoteCount: Object.keys(STATE.pushVotes || {}).length,
       pushRanking,
       tvCmdSeq: STATE.tvCmdSeq || 0,
@@ -206,10 +300,39 @@ function startServer(options = {}) {
     return addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
   }
 
-  function isHostAuthorized(req) {
+  function isHostAuthorized(req, urlObj) {
     if (isLocalClient(req)) return true;
-    const pin = String(req.headers["x-host-pin"] || "").trim();
+    // EventSource i <img> nie wysyłają nagłówków, więc PIN może też przyjść w ?pin=
+    const pin = String(req.headers["x-host-pin"] || (urlObj && urlObj.searchParams.get("pin")) || "").trim();
     return pin === String(STATE.pin || "3535");
+  }
+
+  function clientInfo(req, urlObj) {
+    const local = isLocalClient(req);
+    const wantHost = urlObj.searchParams.get("role") === "host";
+    return {
+      local,
+      includeHost: (wantHost && isHostAuthorized(req, urlObj)) || local,
+      guestId: (urlObj.searchParams.get("guestId") || "").trim()
+    };
+  }
+
+  function personalizeState(base, client) {
+    const data = { ...base, isLocal: client.local };
+    if (client.local) data.hostPin = String(STATE.pin || "3535");
+    const guestId = client.guestId;
+    if (guestId) {
+      const myVotes = {};
+      for (const r of STATE.rounds || []) {
+        if (r.votes && r.votes[guestId]) myVotes[r.id] = r.votes[guestId];
+      }
+      data.myVotes = myVotes;
+      data.myGala = (STATE.galaVotes || {})[guestId] || {};
+      data.isVolunteer = (STATE.volunteers || []).some((v) => v.guestId === guestId);
+      data.myPushVote = (STATE.pushVotes || {})[guestId] || "";
+      data.myShielded = (STATE.shieldedGuests || []).includes(guestId);
+    }
+    return data;
   }
 
   function sendJson(res, obj, code = 200) {
@@ -276,11 +399,27 @@ function startServer(options = {}) {
         const activeIp = getActiveIp();
         const target = urlObj.searchParams.get("target") || "guest";
         const custom = urlObj.searchParams.get("text") || "";
-        const txt = custom
-          ? custom
-          : target === "host"
-            ? `http://${activeIp}:${boundPort}/host`
-            : `http://${activeIp}:${boundPort}/g`;
+        let txt;
+        if (target === "wifi") {
+          // Kod zawiera hasło do Wi-Fi: tylko dla ekranu TV (ten komputer) lub z PIN-em.
+          if (!isHostAuthorized(req, urlObj)) {
+            res.writeHead(403);
+            res.end("Forbidden");
+            return;
+          }
+          txt = buildWifiQrText(STATE.wifi);
+          if (!txt) {
+            res.writeHead(404);
+            res.end("Wi-Fi not configured");
+            return;
+          }
+        } else {
+          txt = custom
+            ? custom
+            : target === "host"
+              ? `http://${activeIp}:${boundPort}/host`
+              : `http://${activeIp}:${boundPort}/g`;
+        }
         try {
           const svg = await QRCode.toString(txt, {
             type: "svg",
@@ -302,26 +441,28 @@ function startServer(options = {}) {
       }
 
       if (p === "/api/state") {
-        const guestId = (urlObj.searchParams.get("guestId") || "").trim();
-        const wantHost = urlObj.searchParams.get("role") === "host";
-        const local = isLocalClient(req);
-        const includeHost = (wantHost && isHostAuthorized(req)) || local;
-        const data = computeSummary(includeHost);
-        data.isLocal = local;
-        if (local) data.hostPin = String(STATE.pin || "3535");
+        const client = clientInfo(req, urlObj);
+        return sendJson(res, personalizeState(computeSummary(client.includeHost), client));
+      }
 
-        if (guestId) {
-          const myVotes = {};
-          for (const r of STATE.rounds || []) {
-            if (r.votes && r.votes[guestId]) myVotes[r.id] = r.votes[guestId];
-          }
-          data.myVotes = myVotes;
-          data.myGala = (STATE.galaVotes || {})[guestId] || {};
-          data.isVolunteer = (STATE.volunteers || []).some((v) => v.guestId === guestId);
-          data.myPushVote = (STATE.pushVotes || {})[guestId] || "";
-          data.myShielded = (STATE.shieldedGuests || []).includes(guestId);
-        }
-        return sendJson(res, data);
+      if (p === "/api/events") {
+        const client = { ...clientInfo(req, urlObj), res };
+        req.socket.setTimeout(0);
+        req.socket.setNoDelay(true);
+        req.socket.setKeepAlive(true, 10000);
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no"
+        });
+        res.write("retry: 1500\n\n");
+        SSE_CLIENTS.add(client);
+        sseWrite(client, "state", personalizeState(computeSummary(client.includeHost), client));
+        const drop = () => SSE_CLIENTS.delete(client);
+        req.on("close", drop);
+        res.on("error", drop);
+        return;
       }
 
       res.writeHead(404);
@@ -346,6 +487,17 @@ function startServer(options = {}) {
       if (p.startsWith("/api/host/")) {
         if (!isHostAuthorized(req)) {
           return sendJson(res, { ok: false, error: "Wymagany PIN reżysera" }, 403);
+        }
+
+        if (p === "/api/host/set_wifi") {
+          STATE.wifi = normalizeWifi({
+            ssid: String(body.ssid || "").trim(),
+            password: body.password,
+            security: body.security,
+            hidden: body.hidden
+          });
+          saveState();
+          return sendJson(res, { ok: true, state: computeSummary(true) });
         }
 
         if (p === "/api/host/set_ip") {
@@ -506,9 +658,11 @@ function startServer(options = {}) {
         if (p === "/api/host/reset_all") {
           const keepPin = STATE.pin || "3535";
           const keepIp = STATE.selectedIp || ALL_IPS[0];
+          const keepWifi = STATE.wifi;
           STATE = createDefaultState();
           STATE.pin = keepPin;
           STATE.selectedIp = keepIp;
+          STATE.wifi = normalizeWifi(keepWifi);
           saveState();
           return sendJson(res, { ok: true, state: computeSummary(true) });
         }
@@ -626,6 +780,17 @@ function startServer(options = {}) {
     res.end("Method Not Allowed");
   });
 
+  // Otwarte strumienie SSE blokowałyby zamknięcie serwera przy wyjściu z aplikacji.
+  const originalClose = server.close.bind(server);
+  server.close = (cb) => {
+    clearInterval(heartbeat);
+    for (const client of SSE_CLIENTS) {
+      try { client.res.end(); } catch (_) {}
+    }
+    SSE_CLIENTS.clear();
+    return originalClose(cb);
+  };
+
   return new Promise((resolve, reject) => {
     const tryListen = (portAttempt, remaining) => {
       server.once("error", (err) => {
@@ -644,7 +809,7 @@ function startServer(options = {}) {
   });
 }
 
-module.exports = { startServer, detectAllIps };
+module.exports = { startServer, detectAllIps, buildWifiQrText };
 
 if (require.main === module) {
   startServer({ port: Number(process.env.PORT) || 8080 })

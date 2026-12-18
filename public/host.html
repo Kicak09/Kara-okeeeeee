@@ -108,11 +108,12 @@
   button.sm { padding: 5px 8px; font-size: 10px; }
   button.active { background: var(--brass); color: var(--bg-void); border-color: var(--brass); }
 
-  input {
+  input, select {
     width: 100%; background: var(--bg-void); border: 1px solid rgba(243, 239, 230, 0.16);
     color: var(--ink-paper); border-radius: 2px; padding: 9px 11px; font-size: 14px; font-family: var(--font-sans);
   }
-  input:focus { outline: none; border-color: var(--brass); }
+  input:focus, select:focus { outline: none; border-color: var(--brass); }
+  .wifi-form { display: grid; gap: 6px; flex: 1; min-width: 190px; }
 
   .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
   @media (max-width: 600px) { .phases { grid-template-columns: repeat(2, 1fr); } }
@@ -275,8 +276,29 @@
         <div id="galaResults" class="sub">Głosy pojawią się po uruchomieniu trybu Gala.</div>
       </div>
 
+      <div class="card accent">
+        <h2><span>1. Wi-Fi dla gości</span><span class="sub" id="wifiStatus">nieustawione</span></h2>
+        <div class="sub" style="margin-bottom:8px">Wpisz raz nazwę sieci i hasło. Na TV pojawi się kod QR, który po zeskanowaniu aparatem sam łączy telefon z siecią.</div>
+        <div class="qr-row">
+          <img id="wifiQrImg" class="qr-img hidden" alt="QR do połączenia z Wi-Fi">
+          <div class="wifi-form">
+            <input id="wifiSsid" placeholder="Nazwa sieci (SSID)" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="wifiPass" type="password" placeholder="Hasło do Wi-Fi" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div style="display:flex;gap:6px">
+              <select id="wifiSec" onchange="document.getElementById('wifiPass').disabled = this.value === 'nopass'">
+                <option value="WPA">WPA / WPA2 / WPA3</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Sieć bez hasła</option>
+              </select>
+              <button class="sm" type="button" onclick="toggleWifiPass()">Pokaż</button>
+            </div>
+            <button class="primary" type="button" onclick="saveWifi()">Zapisz Wi-Fi</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
-        <h2><span>Kod QR &amp; Karta Wi-Fi</span></h2>
+        <h2><span>2. Kod QR do gry</span></h2>
         <div class="qr-row">
           <img id="qrImg" class="qr-img" src="/qr.svg" alt="QR dla gości">
           <div style="flex:1;min-width:170px">
@@ -302,6 +324,11 @@
 let hostPin = localStorage.getItem('vk_host_pin') || '';
 let selectedVols = new Set();
 let lastState = null;
+const live = createLiveSync(
+  () => '/api/events?role=host&pin=' + encodeURIComponent(hostPin),
+  (s) => { lastState = s; render(s); },
+  fetchState
+);
 
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -334,8 +361,7 @@ async function post(url, body) {
   }
   const data = await r.json();
   if (data.state) {
-    lastState = data.state;
-    render(data.state);
+    live.apply(data.state);
   } else {
     fetchState();
   }
@@ -379,17 +405,61 @@ async function boot() {
 function startHost() {
   document.getElementById('pinGate').classList.add('hidden');
   document.getElementById('hostApp').classList.remove('hidden');
-  fetchState();
-  setInterval(fetchState, 2000);
+  live.start();
 }
 
 async function fetchState() {
   try {
     const r = await fetch('/api/state?role=host', { headers: { 'X-Host-Pin': hostPin } });
-    const s = await r.json();
-    lastState = s;
-    render(s);
+    live.apply(await r.json());
   } catch (e) {}
+}
+
+// Natychmiastowa synchronizacja przez SSE (/api/events); polling tylko jako zapas,
+// gdy połączenie na żywo zniknie (np. telefon wybudzony z uśpienia).
+function createLiveSync(getUrl, onState, poll) {
+  let es = null;
+  let lastSeen = 0;
+  let lastUpdated = 0;
+  let started = false;
+  function apply(s) {
+    if (!s) return;
+    if (s.updatedAt && s.updatedAt < lastUpdated) return;
+    lastUpdated = s.updatedAt || lastUpdated;
+    onState(s);
+  }
+  function connect() {
+    if (!window.EventSource) return;
+    if (es) es.close();
+    lastSeen = Date.now();
+    es = new EventSource(getUrl());
+    es.onopen = () => { lastSeen = Date.now(); };
+    es.addEventListener('state', (e) => {
+      lastSeen = Date.now();
+      try { apply(JSON.parse(e.data)); } catch (_) {}
+    });
+    es.addEventListener('ping', () => { lastSeen = Date.now(); });
+  }
+  function isLive() {
+    return Boolean(es && es.readyState === 1 && Date.now() - lastSeen < 40000);
+  }
+  function start() {
+    if (started) return;
+    started = true;
+    connect();
+    poll();
+    setInterval(() => {
+      if (isLive()) return;
+      poll();
+      if (es && (es.readyState === 2 || Date.now() - lastSeen > 40000)) connect();
+    }, 2000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      poll();
+      if (!isLive()) connect();
+    });
+  }
+  return { apply, start, reconnect: connect, isLive };
 }
 
 function appendToPairInput(name) {
@@ -467,6 +537,52 @@ async function switchIp(ip) {
   toast('Wi-Fi: ' + ip);
 }
 
+let wifiFormSig = '';
+
+function hashStr(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function toggleWifiPass() {
+  const inp = document.getElementById('wifiPass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+async function saveWifi() {
+  const ssid = document.getElementById('wifiSsid').value.trim();
+  if (!ssid) { toast('Wpisz nazwę sieci'); return; }
+  const security = document.getElementById('wifiSec').value;
+  const password = document.getElementById('wifiPass').value;
+  if (security !== 'nopass' && !password) { toast('Wpisz hasło albo wybierz sieć bez hasła'); return; }
+  const res = await post('/api/host/set_wifi', { ssid, password, security });
+  if (res && res.ok) toast('Zapisano Wi-Fi — kod QR jest na TV');
+}
+
+function renderWifi(w) {
+  w = w || {};
+  const sig = [w.ssid, w.password, w.security, w.detectedSsid].join('|');
+  const form = document.querySelector('.wifi-form');
+  // Nie nadpisujemy pól, kiedy prowadzący właśnie je edytuje.
+  if (sig !== wifiFormSig && !form.contains(document.activeElement)) {
+    wifiFormSig = sig;
+    document.getElementById('wifiSsid').value = w.ssid || w.detectedSsid || '';
+    document.getElementById('wifiPass').value = w.password || '';
+    document.getElementById('wifiSec').value = w.security || 'WPA';
+    document.getElementById('wifiPass').disabled = w.security === 'nopass';
+  }
+  document.getElementById('wifiStatus').textContent = w.configured ? w.ssid : 'nieustawione';
+  const img = document.getElementById('wifiQrImg');
+  if (w.configured) {
+    const src = '/qr.svg?target=wifi&pin=' + encodeURIComponent(hostPin) + '&v=' + hashStr(sig);
+    if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; }
+    img.classList.remove('hidden');
+  } else {
+    img.classList.add('hidden');
+  }
+}
+
 function copyGuestUrl() {
   const u = document.getElementById('guestUrlTxt').textContent;
   navigator.clipboard?.writeText(u);
@@ -489,6 +605,7 @@ function render(s) {
   document.getElementById('galaCount').textContent = `Głosów: ${s.galaVoteCount}/${s.guestCount}`;
   document.getElementById('volCount').textContent = s.volunteers.length + ' osób';
   document.getElementById('guestUrlTxt').textContent = s.guestUrl;
+  renderWifi(s.wifi);
 
   document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('active', b.dataset.p === s.phase));
 

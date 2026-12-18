@@ -485,7 +485,11 @@ let selStamp = '';
 let lastRoundId = null;
 let galaSel = { bestPair: '', absurd: '', punchline: '' };
 let galaRestored = false;
-let pollHandle = null;
+const live = createLiveSync(
+  () => '/api/events?guestId=' + encodeURIComponent(guestId),
+  (s) => { currentState = s; render(s); },
+  fetchState
+);
 
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -507,8 +511,7 @@ function enterRoom() {
   document.getElementById('changeNameBtn').classList.remove('hidden');
   document.getElementById('headerTitle').textContent = guestName;
   post('/api/guest/join', { guestId, guestName }).catch(() => {});
-  fetchState();
-  if (!pollHandle) pollHandle = setInterval(fetchState, 1800);
+  live.start();
 }
 
 function saveName() {
@@ -579,10 +582,55 @@ function renderGalaTiles(rounds) {
 async function fetchState() {
   try {
     const r = await fetch('/api/state?guestId=' + encodeURIComponent(guestId));
-    const s = await r.json();
-    currentState = s;
-    render(s);
+    live.apply(await r.json());
   } catch (e) {}
+}
+
+// Natychmiastowa synchronizacja przez SSE (/api/events); polling tylko jako zapas,
+// gdy połączenie na żywo zniknie (np. telefon wybudzony z uśpienia).
+function createLiveSync(getUrl, onState, poll) {
+  let es = null;
+  let lastSeen = 0;
+  let lastUpdated = 0;
+  let started = false;
+  function apply(s) {
+    if (!s) return;
+    if (s.updatedAt && s.updatedAt < lastUpdated) return;
+    lastUpdated = s.updatedAt || lastUpdated;
+    onState(s);
+  }
+  function connect() {
+    if (!window.EventSource) return;
+    if (es) es.close();
+    lastSeen = Date.now();
+    es = new EventSource(getUrl());
+    es.onopen = () => { lastSeen = Date.now(); };
+    es.addEventListener('state', (e) => {
+      lastSeen = Date.now();
+      try { apply(JSON.parse(e.data)); } catch (_) {}
+    });
+    es.addEventListener('ping', () => { lastSeen = Date.now(); });
+  }
+  function isLive() {
+    return Boolean(es && es.readyState === 1 && Date.now() - lastSeen < 40000);
+  }
+  function start() {
+    if (started) return;
+    started = true;
+    connect();
+    poll();
+    setInterval(() => {
+      if (isLive()) return;
+      poll();
+      if (es && (es.readyState === 2 || Date.now() - lastSeen > 40000)) connect();
+    }, 2000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      poll();
+      if (!isLive()) connect();
+    });
+  }
+  return { apply, start, reconnect: connect, isLive };
 }
 
 async function post(url, body) {

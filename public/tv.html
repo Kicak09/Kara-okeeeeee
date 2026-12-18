@@ -1234,7 +1234,7 @@
 
   <!-- MODAL 3: QR WI-FI (BILET GOŚCI & REŻYSERKA) -->
   <div id="wifi-qr-modal" class="hidden fixed inset-0 z-50 bg-[#0A090C]/92 flex items-center justify-center p-4" onclick="if(event.target===this)closeWifiQrModal()">
-    <div class="w-full max-w-2xl rounded-[3px] bg-[#131117] border border-[rgba(201,162,91,0.45)] shadow-2xl overflow-hidden">
+    <div class="w-full max-w-4xl max-h-[96vh] overflow-y-auto rounded-[3px] bg-[#131117] border border-[rgba(201,162,91,0.45)] shadow-2xl">
       <div class="px-6 py-4 bg-[#0D0B10] border-b border-[rgba(243,239,230,0.12)] flex items-center justify-between gap-3">
         <div>
           <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block">SIEĆ LOKALNA WI-FI &bull; OFFLINE QR</span>
@@ -1244,9 +1244,18 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
-      <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 text-center">
+      <div class="p-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+        <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(201,162,91,0.45)] p-4">
+          <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#C9A25B] block mb-3">1. POŁĄCZ Z WI-FI</span>
+          <div class="w-44 h-44 mx-auto p-2 bg-[#F3EFE6] border border-[#C9A25B] rounded-[2px] flex items-center justify-center">
+            <img id="tv-qr-wifi" alt="QR do połączenia z Wi-Fi" class="w-full h-full block hidden" />
+            <span id="tv-qr-wifi-empty" class="font-mono-studio text-[10px] uppercase leading-relaxed text-[#131117] px-2">Wpisz nazwę sieci i hasło poniżej</span>
+          </div>
+          <p id="tv-wifi-ssid" class="font-mono-studio text-xs text-[#C9A25B] mt-3 break-all">&nbsp;</p>
+          <p class="text-[11px] text-[#A39B8F] mt-1">Zeskanuj aparatem i stuknij „Połącz”</p>
+        </div>
         <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.12)] p-4">
-          <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#C9A25B] block mb-3">DLA GOŚCI (TELEFONY)</span>
+          <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#C9A25B] block mb-3">2. DOŁĄCZ DO GRY</span>
           <div class="w-44 h-44 mx-auto p-2 bg-[#F3EFE6] border border-[#C9A25B] rounded-[2px]">
             <img id="tv-qr-guest" src="/qr.svg?target=guest" alt="QR dla gości" class="w-full h-full block" />
           </div>
@@ -1260,11 +1269,22 @@
           <p id="tv-url-host" class="font-mono-studio text-xs text-[#C9A25B] mt-3 break-all">http://...</p>
           <span id="tv-host-pin" class="inline-block mt-1 font-mono-studio text-[10px] uppercase px-2 py-0.5 bg-[#0A090C] border border-[rgba(201,162,91,0.35)] text-[#F3EFE6]">PIN: 3535</span>
         </div>
-        <div id="tv-push-summary" class="sm:col-span-2 text-xs text-[#A39B8F] border-t border-[rgba(243,239,230,0.1)] pt-3">
+        <form id="tv-wifi-form" onsubmit="event.preventDefault();vkSaveWifi()" class="sm:col-span-3 flex flex-wrap items-center justify-center gap-2 pt-3 border-t border-[rgba(243,239,230,0.1)]">
+          <span class="font-mono-studio text-[10px] uppercase text-[#A39B8F]">WI-FI GOŚCI:</span>
+          <input id="tv-wifi-ssid-input" placeholder="Nazwa sieci" autocomplete="off" spellcheck="false" class="w-44 px-2 py-1 rounded-[2px] bg-[#0A090C] border border-[rgba(243,239,230,0.2)] font-mono-studio text-xs text-[#F3EFE6]" />
+          <input id="tv-wifi-pass-input" type="password" placeholder="Hasło" autocomplete="off" spellcheck="false" class="w-40 px-2 py-1 rounded-[2px] bg-[#0A090C] border border-[rgba(243,239,230,0.2)] font-mono-studio text-xs text-[#F3EFE6]" />
+          <select id="tv-wifi-sec-input" class="px-2 py-1 rounded-[2px] bg-[#0A090C] border border-[rgba(243,239,230,0.2)] font-mono-studio text-xs text-[#F3EFE6]">
+            <option value="WPA">WPA/WPA2/WPA3</option>
+            <option value="WEP">WEP</option>
+            <option value="nopass">Bez hasła</option>
+          </select>
+          <button type="submit" class="px-3 py-1 rounded-[2px] bg-[#C9A25B] text-[#0A090C] font-mono-studio text-[10px] font-semibold uppercase cursor-pointer">Zapisz Wi-Fi</button>
+        </form>
+        <div id="tv-push-summary" class="sm:col-span-3 text-xs text-[#A39B8F] border-t border-[rgba(243,239,230,0.1)] pt-3">
           Złośliwe wypchnięcie: brak głosów
         </div>
-        <div id="tv-ip-switcher" class="sm:col-span-2 flex flex-wrap items-center justify-center gap-1.5"></div>
-        <div id="tv-pin-auth-row" class="sm:col-span-2 flex items-center justify-center gap-2 pt-2 border-t border-[rgba(243,239,230,0.08)]">
+        <div id="tv-ip-switcher" class="sm:col-span-3 flex flex-wrap items-center justify-center gap-1.5"></div>
+        <div id="tv-pin-auth-row" class="sm:col-span-3 flex items-center justify-center gap-2 pt-2 border-t border-[rgba(243,239,230,0.08)]">
           <span class="font-mono-studio text-[10px] uppercase text-[#A39B8F]">PIN iPad/TV:</span>
           <input id="tv-pin-input" type="password" inputmode="numeric" placeholder="3535" class="w-24 px-2 py-1 rounded-[2px] bg-[#0A090C] border border-[rgba(243,239,230,0.2)] font-mono-studio text-xs text-center text-[#C9A25B]" />
           <button type="button" onclick="saveTvHostPin()" class="px-3 py-1 rounded-[2px] bg-[#C9A25B] text-[#0A090C] font-mono-studio text-[10px] font-semibold uppercase cursor-pointer">Zapisz PIN</button>
@@ -3339,8 +3359,62 @@
     let vkHostPin = (_vkParams.get('pin') || localStorage.getItem('vk_host_pin') || '').trim();
     if (_vkParams.get('pin')) localStorage.setItem('vk_host_pin', vkHostPin);
 
+    // Natychmiastowa synchronizacja przez SSE (/api/events); polling tylko jako zapas,
+    // gdy połączenie na żywo zniknie (np. telefon wybudzony z uśpienia).
+    function createLiveSync(getUrl, onState, poll) {
+      let es = null;
+      let lastSeen = 0;
+      let lastUpdated = 0;
+      let started = false;
+      function apply(s) {
+        if (!s) return;
+        if (s.updatedAt && s.updatedAt < lastUpdated) return;
+        lastUpdated = s.updatedAt || lastUpdated;
+        onState(s);
+      }
+      function connect() {
+        if (!window.EventSource) return;
+        if (es) es.close();
+        lastSeen = Date.now();
+        es = new EventSource(getUrl());
+        es.onopen = () => { lastSeen = Date.now(); };
+        es.addEventListener('state', (e) => {
+          lastSeen = Date.now();
+          try { apply(JSON.parse(e.data)); } catch (_) {}
+        });
+        es.addEventListener('ping', () => { lastSeen = Date.now(); });
+      }
+      function isLive() {
+        return Boolean(es && es.readyState === 1 && Date.now() - lastSeen < 40000);
+      }
+      function start() {
+        if (started) return;
+        started = true;
+        connect();
+        poll();
+        setInterval(() => {
+          if (isLive()) return;
+          poll();
+          if (es && (es.readyState === 2 || Date.now() - lastSeen > 40000)) connect();
+        }, 2000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) return;
+          poll();
+          if (!isLive()) connect();
+        });
+      }
+      return { apply, start, reconnect: connect, isLive };
+    }
+
+    const vkLive = createLiveSync(
+      () => '/api/events?role=host&pin=' + encodeURIComponent(vkHostPin),
+      (s) => vkApplyWifiState(s),
+      () => vkPollWifi()
+    );
+
     let vkWifiState = null;
-    let vkLastCmdSeq = 0;
+    let vkLastCmdSeq = null;
+    let vkWifiFormSig = '';
     let vkQuoteIdx = 0;
     let vkQuoteTimer = null;
 
@@ -3351,6 +3425,7 @@
       localStorage.setItem('vk_host_pin', vkHostPin);
       if (typeof showToast === 'function') showToast('Zapisano PIN TV/iPad');
       vkPollWifi();
+      vkLive.reconnect();
     }
 
     function openWifiQrModal() {
@@ -3361,6 +3436,8 @@
       const h = document.getElementById('tv-qr-host');
       if (g) g.src = '/qr.svg?target=guest&t=' + ts;
       if (h) h.src = '/qr.svg?target=host&t=' + ts;
+      vkWifiFormSig = '';
+      if (vkWifiState) vkRenderWifi(vkWifiState.wifi);
       const inp = document.getElementById('tv-pin-input');
       if (inp) inp.value = vkHostPin;
     }
@@ -3380,6 +3457,54 @@
         }
         return await r.json().catch(() => null);
       } catch (e) { return null; }
+    }
+
+    function vkHashStr(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+      return (h >>> 0).toString(36);
+    }
+
+    function vkRenderWifi(w) {
+      w = w || {};
+      const sig = [w.ssid, w.password, w.security, w.detectedSsid].join('|');
+      const img = document.getElementById('tv-qr-wifi');
+      const empty = document.getElementById('tv-qr-wifi-empty');
+      const label = document.getElementById('tv-wifi-ssid');
+      if (img && empty) {
+        if (w.configured) {
+          const src = '/qr.svg?target=wifi&pin=' + encodeURIComponent(vkHostPin) + '&v=' + vkHashStr(sig);
+          if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; }
+          img.classList.remove('hidden');
+          empty.classList.add('hidden');
+        } else {
+          img.classList.add('hidden');
+          empty.classList.remove('hidden');
+        }
+      }
+      if (label) label.textContent = w.configured ? ('Sieć: ' + w.ssid) : '\u00a0';
+      const form = document.getElementById('tv-wifi-form');
+      if (form && sig !== vkWifiFormSig && !form.contains(document.activeElement)) {
+        vkWifiFormSig = sig;
+        document.getElementById('tv-wifi-ssid-input').value = w.ssid || w.detectedSsid || '';
+        document.getElementById('tv-wifi-pass-input').value = w.password || '';
+        document.getElementById('tv-wifi-sec-input').value = w.security || 'WPA';
+      }
+    }
+
+    async function vkSaveWifi() {
+      const ssid = document.getElementById('tv-wifi-ssid-input').value.trim();
+      const password = document.getElementById('tv-wifi-pass-input').value;
+      const security = document.getElementById('tv-wifi-sec-input').value;
+      if (!ssid) { if (typeof showToast === 'function') showToast('Wpisz nazwę sieci Wi-Fi'); return; }
+      if (security !== 'nopass' && !password) { if (typeof showToast === 'function') showToast('Wpisz hasło albo wybierz „Bez hasła”'); return; }
+      const res = await vkWifiPost('/api/host/set_wifi', { ssid, password, security });
+      if (res && res.ok) {
+        if (document.activeElement) document.activeElement.blur();
+        vkWifiFormSig = '';
+        vkLive.apply(res.state);
+        if (typeof showToast === 'function') showToast('Zapisano Wi-Fi — goście mogą skanować');
+      }
     }
 
     async function vkSwitchIp(ip) {
@@ -3456,8 +3581,14 @@
         if (vkHostPin) headers['X-Host-Pin'] = vkHostPin;
         const r = await fetch('/api/state?role=host', { headers });
         if (!r.ok) return;
-        const s = await r.json();
+        vkLive.apply(await r.json());
+      } catch (e) {}
+    }
+
+    function vkApplyWifiState(s) {
+      try {
         vkWifiState = s;
+        vkRenderWifi(s.wifi);
 
         const led = document.getElementById('wifi-status-led');
         const cnt = document.getElementById('wifi-guest-count');
@@ -3530,6 +3661,8 @@
           loadGalaAudienceWinners();
         }
 
+        // Po (ponownym) uruchomieniu TV nie odtwarzamy starej komendy, tylko zapamiętujemy jej numer.
+        if (vkLastCmdSeq === null) vkLastCmdSeq = s.lastTvCmd ? s.lastTvCmd.seq : 0;
         if (s.lastTvCmd && s.lastTvCmd.seq > vkLastCmdSeq) {
           vkLastCmdSeq = s.lastTvCmd.seq;
           const cmd = s.lastTvCmd.cmd;
@@ -3568,8 +3701,7 @@
       };
     }
 
-    setInterval(vkPollWifi, 2000);
-    vkPollWifi();
+    if (location.protocol !== 'file:') vkLive.start();
   </script>
 
 </body>
