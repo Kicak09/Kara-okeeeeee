@@ -7,9 +7,10 @@ on:
         description: "Zbuduj też wersję na macOS (.dmg)"
         type: boolean
         default: false
-  push:
-    tags:
-      - "v*"
+  # Opublikowanie wydania na GitHubie (Releases -> Draft a new release -> Publish)
+  # buduje instalator i sam dołącza go do tego wydania.
+  release:
+    types: [published]
 
 jobs:
   build:
@@ -54,11 +55,11 @@ jobs:
             dist/*.dmg
           if-no-files-found: error
 
-  # Po wypchnięciu tagu (np. v1.0.0) instalatory trafiają też do zakładki Releases,
-  # skąd można je pobrać bez logowania i bez rozpakowywania ZIP-ów z Actions.
+  # Instalator trafia do zakładki Releases, skąd można go pobrać bez logowania
+  # i bez rozpakowywania ZIP-ów z Actions.
   release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Attach installer to GitHub Release
+    if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -70,11 +71,8 @@ jobs:
           path: installers
           merge-multiple: true
 
-      - name: Create release
+      - name: Upload installer to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" installers/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Sala Projekcyjna 35mm $GITHUB_REF_NAME" \
-            --notes "Instalator dla Windows 10 / 11: Sala35mm-Setup-*.exe"
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" installers/* --clobber --repo "$GITHUB_REPOSITORY"

@@ -6,7 +6,7 @@ Aplikacja na komputer z Windowsem (wersję na macOS też da się zbudować). Kom
 
 Instalator buduje GitHub, nie trzeba niczego instalować na swoim komputerze.
 
-**Sposób 1, wersja z numerem (polecany):** utwórz tag zaczynający się od `v`, np. `v1.0.0`. Po ok. 5 minutach instalator pojawi się w zakładce **Releases** repozytorium.
+**Sposób 1, wydanie (polecany):** w repozytorium otwórz zakładkę **Releases** → **Draft a new release** → w polu **Choose a tag** wpisz np. `v1.0.0` i wybierz **Create new tag** → **Publish release**. Po ok. 5 minutach plik `.exe` sam pojawi się w tym wydaniu, w sekcji **Assets**.
 
 **Sposób 2, ręcznie:** zakładka **Actions** → **Build Sala 35mm (.exe & .dmg)** → **Run workflow**. Gotowy plik jest na dole strony uruchomienia, w sekcji **Artifacts** (spakowane w ZIP).
 
