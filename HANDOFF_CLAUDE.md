@@ -48,4 +48,9 @@ Zobacz `README.md` (tag `v*` albo Actions → Run workflow).
 - Fazy z serwera (`phase`) TV stosuje w `vkApplyPhase` (tv.html); z TV wracają przez `vkSetPhaseFromTv`.
 - Pilot TV: host → `/api/host/tv_cmd` → `tvCmdQueue` (seq, ostatnie 30) → TV `vkRunTvCommand`. TV wysyła stan co 1 s na `/api/host/tv_status` (tylko w pamięci, broadcast tylko do hosta).
 - Dźwięki: `public/sounds/*.mp3`, generator `scripts/sounds/render_sounds.py` (próbki VSCO-2 CE).
-- Pełny ekran w Electronie przez `preload.js` (`window.salaApp`).
+- Pełny ekran w Electronie przez `preload.js` (`window.salaApp`) — dodane także do `package.json` `build.files`.
+
+## 1.2.0
+- **TV (`public/tv.html`)**: tryby widoku `viewMode` (`full` vs `standalone` przez `/api/host/view_mode` + `LS_VIEW_MODE`), duży centralny blok tematu i kontrastowy blok słów-kluczy (`#stage-prompts-showcase` i `#hud-prompt-reminder`), plansza obsady przed startem (`#cast-intro-overlay`, faza `cast_intro`), metadane klipów `category` i `roles`, ręczny wybór klipu (`select_clip`), zatrzymanie po losowaniu (`vkStartShowFromHost` czeka na ręczny Start), katalog klipów synchronizowany do `/api/host/clips_catalog`, podgląd sceny do `/api/host/scene_preview`.
+- **Gość (`public/guest.html`)**: kompaktowy bezscrollowy widok poczekalni z zakładkami (`Scena` / `Pułapka` / `Cytat`), hero kafelek „Chcę wystąpić następny”, rozwijana lista wypychania (klik w imię → „Wypchnij”) z rankingiem na żywo TOP N i toastem potwierdzenia, pasek kontekstu sceny przed wypychaniem, modale pomocy `(i)`.
+- **Wypychanie i skład (`server.js`, `public/host.html`)**: respektowanie tarczy w rankingu i odrzucanie głosów na osoby z tarczą, stabilny TOP N zależny od obsady sceny (`pushSlots`, `pushWinners`), `/api/host/push_apply`, kreator obsady i ról (`activeCast`) z synchronizacją do aktywnej rundy oceniania, ściągawka hosta z podglądem ekranów gościa (`public/guide/guest-*.png`).

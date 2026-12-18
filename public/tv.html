@@ -297,6 +297,24 @@
     .studio-scroll::-webkit-scrollbar-track { background: var(--bg-void); }
     .studio-scroll::-webkit-scrollbar-thumb { background: #332E3B; border-radius: 2px; }
     .studio-scroll::-webkit-scrollbar-thumb:hover { background: var(--brass); }
+
+    /* Tryb pełny (host + telefony): ukrywa przyciski sterujące na ekranie TV */
+    body.tv-mode-full .tv-standalone-only { display: none !important; }
+    body:not(.tv-mode-full) .tv-full-only { display: none !important; }
+    body.tv-mode-full #top-toolbar { opacity: 0.14; }
+    body.tv-mode-full #top-toolbar:hover,
+    body.tv-mode-full #top-toolbar:focus-within { opacity: 1; }
+    body.tv-mode-full #bottom-nav-bar { opacity: 0.14; }
+    body.tv-mode-full #bottom-nav-bar:hover,
+    body.tv-mode-full #bottom-nav-bar:focus-within { opacity: 1; }
+
+    @keyframes castProgressShrink {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+    .cast-progress-anim {
+      animation: castProgressShrink 4.5s linear forwards;
+    }
   </style>
   <link href="/tailwind.css" rel="stylesheet">
 </head>
@@ -527,25 +545,29 @@
         </div>
 
         <!-- Notatka dla nieśmiałych + przyciski akcji -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pt-5 border-t border-[rgba(243,239,230,0.12)]">
-          <div class="flex items-start gap-3 max-w-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-5 border-t border-[rgba(243,239,230,0.12)]">
+          <div class="flex items-start gap-3 max-w-md">
             <span class="w-1.5 h-1.5 rounded-full bg-[#C9A25B] mt-2 shrink-0"></span>
             <p data-editable="s1_reassurance" class="text-sm sm:text-base text-[#F3EFE6]/90 italic font-cinema text-xl">
               „Nie musisz być aktorem — im bardziej absurdalnie, tym lepiej.”
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <button type="button" onclick="startTechnicalTest()" class="px-6 py-3.5 rounded-[2px] bg-[#131117] hover:bg-[#1B1822] border border-[rgba(201,162,91,0.45)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.14em] inline-flex items-center gap-2.5 transition cursor-pointer">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <div class="flex flex-wrap lg:flex-nowrap items-center gap-2.5 shrink-0">
+            <button type="button" onclick="openGuestGuideModal()" class="px-4 py-3 rounded-[2px] bg-[#131117] hover:bg-[#1B1822] border border-[rgba(243,239,230,0.2)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase tracking-[0.12em] inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap">
+              <span>Podgląd telefonu</span>
+            </button>
+
+            <button type="button" onclick="startTechnicalTest()" class="px-4 py-3 rounded-[2px] bg-[#131117] hover:bg-[#1B1822] border border-[rgba(201,162,91,0.45)] text-[#C9A25B] font-mono-studio text-[11px] uppercase tracking-[0.12em] inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polygon points="10 8 16 12 10 16 10 8"></polygon>
               </svg>
-              <span>Próba Techniczna (15s)</span>
+              <span>Próba (15s)</span>
             </button>
 
-            <button type="button" onclick="goToSlide(1)" class="group px-8 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-3 transition-colors cursor-pointer">
-              <span>Wejdź na Salę Projekcyjną</span>
+            <button type="button" onclick="goToSlide(1)" class="group px-6 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-[11px] font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap">
+              <span>Wejdź na Salę</span>
               <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
@@ -563,6 +585,7 @@
     <!--   z-20: taśma 3-2-1 / własne odliczanie                               -->
     <!--   z-25: sygnały końca czasu (poświata 15s + cigarette burn 5s)        -->
     <!--   z-30: kurtyna (pointer-events: none podczas projekcji) + Antrakt    -->
+    <!--   z-35: plansza obsady (kto kogo gra) przed startem sceny             -->
     <!--   z-40: HUD (Auto-Hide) + belka tematu/słów + pasek postępu           -->
     <!--   z-45: Freeze-frame (plansza końca sceny)                            -->
     <!-- ===================================================================== -->
@@ -589,6 +612,42 @@
       <!-- z-20: ODLICZANIE 3-2-1 -->
       <video id="custom-countdown-player" class="hidden absolute inset-0 z-20 w-full h-full object-cover bg-[#0A090C]" playsinline></video>
       <canvas id="vintage-countdown-canvas" class="hidden absolute inset-0 z-20 w-full h-full"></canvas>
+
+      <!-- z-42: PLANSZA OBSADY PRZED STARTEM SCENY (KTO KOGO GRA) -->
+      <div id="cast-intro-overlay" class="hidden absolute inset-0 z-[42] bg-[#0A090C] projector-hall-bg flex flex-col items-center justify-center px-6 py-8 text-center" onclick="skipCastIntroIfActive()">
+        <span class="vf-mark vf-tl"></span><span class="vf-mark vf-tr"></span>
+        <span class="vf-mark vf-bl"></span><span class="vf-mark vf-br"></span>
+        <div class="max-w-5xl w-full space-y-5">
+          <div>
+            <span id="cast-intro-kicker" class="font-mono-studio text-xs sm:text-sm uppercase tracking-[0.32em] text-[#C9A25B] block mb-2">
+              NA SCENĘ WCHODZĄ &bull; KTO KOGO GRA
+            </span>
+            <h2 id="cast-intro-scene-title" class="font-cinema text-4xl sm:text-6xl font-semibold text-[#F3EFE6] leading-tight"></h2>
+          </div>
+
+          <div id="cast-intro-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto"></div>
+
+          <div id="cast-intro-prompts" class="hidden space-y-3 pt-1">
+            <div id="cast-intro-topic-wrap" class="hidden">
+              <span class="font-mono-studio text-[11px] uppercase tracking-[0.26em] text-[#C9A25B] block mb-1">TEMAT SCENY</span>
+              <p id="cast-intro-topic" class="font-cinema text-3xl sm:text-5xl font-semibold text-[#F3EFE6] leading-tight"></p>
+            </div>
+            <div id="cast-intro-keywords-wrap" class="hidden inline-block bg-[#131117] border-2 border-[#C9A25B]/70 rounded-[2px] px-5 py-3">
+              <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block mb-2">SŁOWA-KLUCZE DO WPLECENIA</span>
+              <div id="cast-intro-keywords" class="flex flex-wrap items-center justify-center gap-2.5"></div>
+            </div>
+          </div>
+
+          <div id="cast-intro-progress-wrap" class="max-w-md mx-auto pt-2">
+            <div class="h-1.5 w-full bg-[#1B1822] rounded-[2px] overflow-hidden mb-3">
+              <div id="cast-intro-progress-bar" class="h-full bg-[#C9A25B]"></div>
+            </div>
+            <p class="font-mono-studio text-[11px] uppercase tracking-[0.2em] text-[#A39B8F]">
+              Za chwilę odliczanie 3–2–1 &bull; kliknij lub naciśnij Spację, aby przyspieszyć
+            </p>
+          </div>
+        </div>
+      </div>
 
       <!-- z-25: KINOWE SYGNAŁY KOŃCA CZASU -->
       <div class="absolute inset-0 z-[25] pointer-events-none">
@@ -618,7 +677,7 @@
             <p id="tv-antrakt-quote-text" class="font-cinema italic text-2xl sm:text-4xl text-[#F3EFE6] leading-snug mb-2"></p>
             <span id="tv-antrakt-quote-meta" class="font-mono-studio text-[10px] uppercase tracking-[0.2em] text-[#C9A25B]"></span>
           </div>
-          <button type="button" onclick="toggleIntermission(false)" class="px-7 py-3 rounded-[2px] bg-[#131117]/90 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.5)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.18em] transition cursor-pointer">
+          <button type="button" onclick="toggleIntermission(false)" class="tv-standalone-only px-7 py-3 rounded-[2px] bg-[#131117]/90 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.5)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.18em] transition cursor-pointer">
             Wróć do panelu reżyserskiego
           </button>
         </div>
@@ -631,33 +690,34 @@
           <h2 id="tv-voting-pair" class="font-cinema text-5xl sm:text-7xl lg:text-8xl font-semibold text-[#F3EFE6] tracking-[0.04em] mb-3 drop-shadow-[0_12px_36px_rgba(0,0,0,0.9)]">
             OCEŃCIE SCENĘ
           </h2>
+          <div id="tv-voting-cast-roles" class="hidden flex flex-wrap items-center justify-center gap-2 mb-4"></div>
           <p id="tv-voting-title" class="font-cinema italic text-2xl sm:text-3xl text-[#F3EFE6]/80 mb-8"></p>
           <div class="w-full max-w-md mx-auto mb-3 h-2 bg-[#0A090C]/72 border border-[rgba(201,162,91,0.35)] rounded-[2px] overflow-hidden">
             <div id="tv-voting-bar" class="h-full bg-[#C9A25B] transition-all duration-500" style="width:0%"></div>
           </div>
           <span id="tv-voting-count" class="font-mono-studio text-sm sm:text-base uppercase tracking-[0.26em] text-[#C9A25B] mb-2">GŁOSY: 0 / 0</span>
           <p class="font-mono-studio text-xs uppercase tracking-[0.22em] text-[#F3EFE6]/70 mb-9">Oceńcie na telefonach: 1–5 szpul</p>
-          <button type="button" onclick="vkSetPhaseFromTv('foyer')" class="px-7 py-3 rounded-[2px] bg-[#131117]/90 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.5)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.18em] transition cursor-pointer">
+          <button type="button" onclick="vkSetPhaseFromTv('foyer')" class="tv-standalone-only px-7 py-3 rounded-[2px] bg-[#131117]/90 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.5)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.18em] transition cursor-pointer">
             Zakończ głosowanie
           </button>
         </div>
 
         <!-- CENTRALNY PANEL REŻYSERSKI NA KURTYNIE -->
-        <div id="curtain-stage-ui" class="absolute inset-0 flex items-center justify-center px-4 sm:px-6 pt-12 pb-16 pointer-events-auto transition-opacity duration-500">
-          <div class="relative w-full max-w-3xl max-h-[82vh] overflow-y-auto studio-scroll bg-[#131117]/95 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-6 py-5 sm:px-9 sm:py-7 text-center shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
+        <div id="curtain-stage-ui" class="absolute inset-0 flex items-center justify-center px-4 sm:px-6 pt-9 pb-11 pointer-events-auto transition-opacity duration-500">
+          <div class="relative w-full max-w-4xl max-h-[89vh] overflow-y-auto studio-scroll bg-[#131117]/95 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-5 py-4 sm:px-8 sm:py-5 text-center shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
             <span class="vf-mark vf-tl"></span><span class="vf-mark vf-tr"></span>
             <span class="vf-mark vf-bl"></span><span class="vf-mark vf-br"></span>
 
             <!-- Górna belka panelu: tytuł + Antrakt + Mini Soundboard -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[rgba(243,239,230,0.1)]">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[rgba(243,239,230,0.1)]">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono-studio text-[10px] uppercase tracking-[0.22em] text-[#A39B8F]">
-                  PANEL REŻYSERSKI
+                  SALA PROJEKCYJNA 35MM
                 </span>
                 <span id="tv-active-pair-pill" class="hidden px-2 py-0.5 rounded-[2px] bg-[#C9A25B]/20 border border-[#C9A25B]/50 font-mono-studio text-[10px] text-[#C9A25B]"></span>
                 <span id="tv-curtain-votes-pill" class="hidden px-2 py-0.5 rounded-[2px] bg-emerald-500/15 border border-emerald-400/40 font-mono-studio text-[10px] text-emerald-300"></span>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="tv-standalone-only flex items-center gap-1.5">
                 <button type="button" onclick="playDrumroll()" title="Werbel (klawisz 1 lub L2)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#A39B8F] hover:text-[#C9A25B] transition cursor-pointer">
                   Werbel [1]
                 </button>
@@ -668,6 +728,12 @@
                   Antrakt
                 </button>
               </div>
+            </div>
+
+            <!-- AKTYWNA OBSADA I ROLE NA SCENIE (widoczna przed startem w obu trybach) -->
+            <div id="stage-cast-banner" class="hidden mb-2.5 rounded-[2px] border border-[rgba(201,162,91,0.45)] bg-[#0A090C]/85 px-4 py-2">
+              <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block mb-1.5">NA SCENIE &bull; KTO KOGO GRA</span>
+              <div id="stage-cast-chips" class="flex flex-wrap items-center justify-center gap-2"></div>
             </div>
 
             <!-- STAN 0: BRAK WGRANYCH KLIPÓW -->
@@ -682,42 +748,68 @@
                 <button type="button" onclick="openConfigModal('clips')" class="px-6 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs font-semibold uppercase tracking-[0.15em] transition cursor-pointer">
                   Wgraj klipy w Reżyserce
                 </button>
-                <button type="button" onclick="startTechnicalTest()" class="px-6 py-3.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.45)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.15em] transition cursor-pointer">
+                <button type="button" onclick="startTechnicalTest()" class="tv-standalone-only px-6 py-3.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.45)] text-[#C9A25B] font-mono-studio text-xs uppercase tracking-[0.15em] transition cursor-pointer">
                   Próba Techniczna (15s)
                 </button>
               </div>
             </div>
 
             <!-- STAN AKTYWNY: SEKWENCJA A -> B -> C -->
-            <div id="stage-sequence-box" class="hidden space-y-3.5">
+            <div id="stage-sequence-box" class="hidden space-y-2.5">
+
+              <!-- EKRAN OCZEKIWANIA W TRYBIE PEŁNYM (gdy host jeszcze nie wylosował sceny) -->
+              <div id="tv-full-waiting" class="tv-full-only py-4 space-y-4">
+                <span class="font-mono-studio text-xs uppercase tracking-[0.28em] text-[#C9A25B] block">TRYB PEŁNY &bull; STEROWANIE Z REŻYSERKI</span>
+                <h3 class="font-cinema text-4xl sm:text-6xl font-semibold text-[#F3EFE6] leading-tight">
+                  Szykujemy kolejną scenę
+                </h3>
+                <p class="text-sm sm:text-base text-[#A39B8F]">
+                  Zgłaszajcie się do kolejki i wypychajcie znajomych na telefonach!
+                </p>
+                <div id="tv-full-push-live" class="hidden max-w-xl mx-auto pt-2 text-left"></div>
+              </div>
 
               <!-- KARTA WYLOSOWANEJ ROLKI + PODGLĄD 3s -->
-              <div id="drawn-clip-card" class="hidden border-y border-[rgba(243,239,230,0.14)] bg-[#1B1822]/90 py-3.5 px-5">
-                <div class="flex flex-wrap items-center justify-center gap-2.5 mb-1.5">
+              <div id="drawn-clip-card" class="hidden border-y border-[rgba(243,239,230,0.14)] bg-[#1B1822]/90 py-2.5 px-4">
+                <div class="flex flex-wrap items-center justify-center gap-2 mb-1">
                   <span id="drawn-dubbing-number" class="font-mono-studio text-xs uppercase tracking-[0.2em] text-[#C9A25B] font-semibold">
                     ROLKA #01
                   </span>
                   <span class="text-[#666057]">&bull;</span>
-                  <span id="drawn-cast-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.14em] px-2.5 py-0.5 bg-[#0A090C] border border-[rgba(201,162,91,0.4)] text-[#F3EFE6]">
+                  <span id="drawn-cast-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 bg-[#0A090C] border border-[rgba(201,162,91,0.4)] text-[#F3EFE6]">
                     OBSADA: 2 OS.
                   </span>
+                  <span id="drawn-category-badge" class="hidden font-mono-studio text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 bg-[#C9A25B]/20 border border-[#C9A25B]/60 text-[#C9A25B]"></span>
                   <span class="text-[#666057]">&bull;</span>
                   <span id="drawn-meta-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.12em] text-[#A39B8F]">
                     START 00:00 &bull; DŁ. 01:30
                   </span>
-                  <button type="button" onclick="triggerThreeSecondPreview()" title="Wyciszony 3-sekundowy rzut oka na scenę (Y na padzie)" class="ml-1 px-2.5 py-0.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(201,162,91,0.45)] font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#C9A25B] transition cursor-pointer">
+                  <button type="button" onclick="triggerThreeSecondPreview()" title="Wyciszony 3-sekundowy rzut oka na scenę (Y na padzie)" class="tv-standalone-only ml-1 px-2.5 py-0.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(201,162,91,0.45)] font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#C9A25B] transition cursor-pointer">
                     Podgląd 3s
                   </button>
                 </div>
                 <h3 id="drawn-clip-title" class="font-cinema text-3xl sm:text-4xl font-semibold text-[#F3EFE6] leading-tight">
                   Tytuł wylosowanej rolki
                 </h3>
+                <p id="drawn-roles-hint" class="hidden font-mono-studio text-[11px] uppercase tracking-[0.14em] text-[#A39B8F] mt-1"></p>
               </div>
 
-              <!-- DWA OPCJONALNE MODUŁY: TEMAT SCENY + 3 SŁOWA-KLUCZE -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-left">
+              <!-- DUŻY, CENTRALNY BLOK TEMATU I SŁÓW-KLUCZY (WIDOCZNY Z KANAPY W OBU TRYBACH) -->
+              <div id="stage-prompts-showcase" class="hidden space-y-2">
+                <div id="stage-topic-big-box" class="hidden rounded-[2px] bg-[#0A090C]/90 border border-[rgba(201,162,91,0.45)] px-5 py-2.5">
+                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.28em] text-[#C9A25B] block mb-1">TEMAT SCENY</span>
+                  <p id="stage-topic-big-text" class="font-cinema text-2xl sm:text-4xl font-semibold text-[#F3EFE6] leading-tight"></p>
+                </div>
+                <div id="stage-keywords-big-box" class="hidden rounded-[2px] bg-[#0A090C] border-2 border-[#C9A25B]/75 px-4 py-2.5 shadow-xl">
+                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.26em] text-[#C9A25B] block mb-1.5">SŁOWA-KLUCZE DO WPLECENIA</span>
+                  <div id="stage-keywords-big-list" class="flex flex-wrap items-center justify-center gap-2"></div>
+                </div>
+              </div>
+
+              <!-- STEROWANIE MODUŁAMI TEMATU I 3 SŁÓW (TYLKO TRYB STANDALONE) -->
+              <div class="tv-standalone-only grid grid-cols-1 md:grid-cols-2 gap-2.5 text-left">
                 <!-- Temat sceny -->
-                <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2.5">
+                <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2">
                   <div class="flex items-center justify-between gap-2">
                     <button type="button" onclick="toggleTopicModule()" class="font-mono-studio text-[10px] uppercase tracking-[0.13em] flex items-center gap-2 text-[#F3EFE6] hover:text-[#C9A25B] transition cursor-pointer">
                       <span id="topic-status-dot" class="w-2 h-2 rounded-full bg-[#666057]"></span>
@@ -733,7 +825,7 @@
                 </div>
 
                 <!-- Wyzwanie: 3 słowa-klucze -->
-                <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2.5">
+                <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2">
                   <div class="flex items-center justify-between gap-2">
                     <button type="button" onclick="toggleKeywordsModule()" class="font-mono-studio text-[10px] uppercase tracking-[0.13em] flex items-center gap-2 text-[#F3EFE6] hover:text-[#C9A25B] transition cursor-pointer">
                       <span id="keywords-status-dot" class="w-2 h-2 rounded-full bg-[#666057]"></span>
@@ -748,40 +840,47 @@
               </div>
 
               <!-- WYNIK LOSOWANIA CZASU + SUWAK + -10s / +10s -->
-              <div id="drawn-time-card" class="hidden flex flex-col items-center gap-2">
-                <div class="w-full max-w-md flex items-center justify-between border border-[rgba(243,239,230,0.14)] bg-[#0A090C]/90 rounded-[2px] px-4 py-2">
-                  <div class="text-left">
-                    <span class="font-mono-studio text-[9px] uppercase tracking-[0.18em] text-[#A39B8F] block">CZAS WYSTĘPU</span>
-                    <div id="drawn-time-value" class="font-mono-studio text-2xl sm:text-3xl font-semibold text-[#F3EFE6] tracking-tight">
+              <div id="drawn-time-card" class="hidden flex flex-col items-center gap-1.5">
+                <div class="w-full max-w-md flex items-center justify-between border border-[rgba(243,239,230,0.14)] bg-[#0A090C]/90 rounded-[2px] px-4 py-1.5">
+                  <div class="text-left flex items-baseline gap-3">
+                    <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#A39B8F]">CZAS WYSTĘPU</span>
+                    <div id="drawn-time-value" class="font-mono-studio text-xl sm:text-2xl font-semibold text-[#F3EFE6] tracking-tight">
                       01:15 <span class="text-xs text-[#A39B8F] font-normal">/ 75 s</span>
                     </div>
                   </div>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="adjustDuration(-10)" title="L1 na padzie" class="px-2.5 py-1.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#F3EFE6] transition cursor-pointer">-10s</button>
-                    <button type="button" onclick="adjustDuration(10)" title="R1 na padzie" class="px-2.5 py-1.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#C9A25B] transition cursor-pointer">+10s</button>
+                  <div class="tv-standalone-only flex items-center gap-1.5">
+                    <button type="button" onclick="adjustDuration(-10)" title="L1 na padzie" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#F3EFE6] transition cursor-pointer">-10s</button>
+                    <button type="button" onclick="adjustDuration(10)" title="R1 na padzie" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#C9A25B] transition cursor-pointer">+10s</button>
                   </div>
                 </div>
-                <div class="w-full max-w-md flex items-center gap-3 font-mono-studio text-[10px] text-[#A39B8F]">
+                <div class="tv-standalone-only w-full max-w-md flex items-center gap-3 font-mono-studio text-[10px] text-[#A39B8F]">
                   <span id="slider-min-label">15s</span>
                   <input id="duration-slider" type="range" min="15" max="120" step="5" value="75" oninput="setDurationSeconds(Number(this.value))" class="studio-slider flex-1">
                   <span id="slider-max-label">120s</span>
                 </div>
               </div>
 
-              <!-- PRZYCISKI SEKWENCJI A -> B -> C -->
-              <div class="flex flex-col items-center gap-2.5 pt-1">
-                <button type="button" id="btn-step-draw-clip" onclick="drawDubbingClip()" class="w-full sm:w-auto min-w-[290px] px-8 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
+              <!-- PRZYCISKI SEKWENCJI A -> B -> C (TYLKO TRYB STANDALONE) -->
+              <div class="tv-standalone-only flex flex-col items-center gap-2 pt-0.5">
+                <button type="button" id="btn-step-draw-clip" onclick="drawDubbingClip()" class="w-full sm:w-auto min-w-[290px] px-8 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
                   <span>Losuj rolkę dubbingu</span>
                 </button>
 
-                <button type="button" id="btn-step-draw-time" onclick="drawPerformanceTime()" class="hidden w-full sm:w-auto min-w-[290px] px-8 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
+                <button type="button" id="btn-step-draw-time" onclick="drawPerformanceTime()" class="hidden w-full sm:w-auto min-w-[290px] px-8 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
                   <span>Losuj czas występu</span>
                 </button>
 
-                <button type="button" id="btn-step-action" onclick="startShowSequence()" class="hidden w-full sm:w-auto min-w-[300px] px-9 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-bold uppercase tracking-[0.2em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
+                <button type="button" id="btn-step-action" onclick="startShowSequence()" class="hidden w-full sm:w-auto min-w-[300px] px-9 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-bold uppercase tracking-[0.2em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                   <span>AKCJA &mdash; ROZSUŃ KURTYNĘ</span>
                 </button>
+
+                <!-- Ręczny wybór konkretnej sceny w trybie Standalone -->
+                <div class="w-full max-w-md flex items-center gap-2">
+                  <select id="standalone-clip-select" onchange="if(this.value)selectSpecificClip(this.value)" title="Wybierz konkretną rolkę ręcznie" class="flex-1 bg-[#0E0C12] border border-[rgba(243,239,230,0.16)] focus:border-[#C9A25B] text-[#F3EFE6] font-mono-studio text-[11px] px-2.5 py-1.5 rounded-[2px] focus:outline-none cursor-pointer">
+                    <option value="">— Lub wybierz konkretną scenę ręcznie —</option>
+                  </select>
+                </div>
 
                 <!-- 3 tryby czasu + ponowne losowanie -->
                 <div class="flex flex-wrap items-center justify-center gap-2 font-mono-studio text-[10px] uppercase tracking-[0.11em]">
@@ -797,8 +896,8 @@
                 </div>
               </div>
 
-              <!-- Pasek opcji obrazu i zatrzymania na koniec -->
-              <div class="pt-3 border-t border-[rgba(243,239,230,0.1)] flex flex-wrap items-center justify-between gap-2 text-left">
+              <!-- Pasek opcji obrazu i zatrzymania na koniec (TYLKO TRYB STANDALONE) -->
+              <div class="tv-standalone-only pt-2.5 border-t border-[rgba(243,239,230,0.1)] flex flex-wrap items-center justify-between gap-2 text-left">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <select id="curtain-filter-select" onchange="setCinemaFilter(this.value)" title="Filtr kinowy" class="bg-[#1B1822] border border-[rgba(201,162,91,0.35)] text-[#F3EFE6] font-mono-studio text-[10px] px-2 py-1 rounded-[2px] focus:outline-none cursor-pointer"></select>
                   <button type="button" id="curtain-letterbox-btn" onclick="toggleLetterbox()" class="px-2 py-1 rounded-[2px] border font-mono-studio text-[10px] uppercase transition cursor-pointer">2.39:1 WYŁ</button>
@@ -811,7 +910,7 @@
                 </label>
               </div>
 
-              <p class="font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#666057]">
+              <p class="tv-standalone-only font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#666057]">
                 POZOSTAŁO NIEGRANYCH ROLEK: <span id="stage-remaining-count" class="text-[#C9A25B]">0</span> / <span id="stage-total-count" class="text-[#A39B8F]">0</span>
               </p>
             </div>
@@ -819,7 +918,7 @@
         </div>
       </div>
 
-      <!-- z-40: HUD PROJEKCJI Z AUTO-HIDE + BELKA PRZYPOMNIENIA TEMATU/SŁÓW -->
+      <!-- z-40: HUD PROJEKCJI Z AUTO-HIDE + WYRAŹNY BLOK TEMATU I SŁÓW-KLUCZY -->
       <div id="live-hud-overlay" class="hidden absolute inset-0 z-40 pointer-events-none">
 
         <!-- Górny lewy: Rolka + Tytuł + Dźwięk (Auto-Hide) -->
@@ -848,9 +947,9 @@
           </div>
         </div>
 
-        <!-- DYSKRETNA BELKA PRZYPOMNIENIA TEMATU I 3 SŁÓW-KLUCZY (LEWY DÓŁ, KLIKNIJ ABY UKRYĆ) -->
-        <button type="button" id="hud-prompt-reminder" onclick="togglePromptReminderVisibility()" title="Kliknij, aby zwinąć/rozwinąć przypomnienie" class="hidden absolute bottom-16 left-5 max-w-[78vw] text-left bg-[#0A090C]/72 hover:bg-[#131117]/90 border border-[rgba(201,162,91,0.32)] rounded-[2px] px-4 py-2 backdrop-blur-sm pointer-events-auto transition cursor-pointer">
-          <div id="hud-prompt-content" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#F3EFE6]/90"></div>
+        <!-- DUŻY, CENTRALNY BLOK PRZYPOMNIENIA TEMATU I SŁÓW-KLUCZY (KLIKNIJ ABY ZWINĄĆ) -->
+        <button type="button" id="hud-prompt-reminder" onclick="togglePromptReminderVisibility()" title="Kliknij, aby zwinąć/rozwinąć temat i słowa-klucze" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 max-w-[92vw] text-center bg-[#0A090C]/88 hover:bg-[#131117]/95 border-2 border-[rgba(201,162,91,0.65)] rounded-[2px] px-6 py-3.5 shadow-[0_18px_48px_rgba(0,0,0,0.92)] backdrop-blur-md pointer-events-auto transition cursor-pointer">
+          <div id="hud-prompt-content" class="flex flex-col items-center gap-2"></div>
         </button>
 
         <!-- Dolny lewy: Pauza, Od początku, Soundboard, Zakończ (Auto-Hide) -->
@@ -972,7 +1071,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h4 class="text-xs font-semibold uppercase tracking-[0.16em] text-[#F3EFE6]">Biblioteka rolek do dubbingu</h4>
-              <p class="text-xs text-[#A39B8F] mt-0.5">Ustaw tytuł, obsadę (1–4+ os.) i punkt startu (MM:SS) dla każdego klipu.</p>
+              <p class="text-xs text-[#A39B8F] mt-0.5">Ustaw tytuł, kategorię/klimat, obsadę (1–4+ os.), role (np. „Szef, Pracownik”) i punkt startu (MM:SS).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="resetPlayedClips()" class="px-3 py-2 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase cursor-pointer">Resetuj zagrane</button>
@@ -981,6 +1080,18 @@
               <input id="modal-video-input" type="file" accept="video/*" multiple class="hidden" onchange="handleVideoUpload(event)">
             </div>
           </div>
+
+          <datalist id="clip-categories-list">
+            <option value="Komedia"></option>
+            <option value="Akcja"></option>
+            <option value="Dramat"></option>
+            <option value="Romans"></option>
+            <option value="Sci-Fi"></option>
+            <option value="Thriller"></option>
+            <option value="Absurd"></option>
+            <option value="Klasyka"></option>
+            <option value="Animacja"></option>
+          </datalist>
 
           <div id="modal-drop-zone" ondragover="handleDragOver(event, 'modal-drop-zone')" ondragleave="handleDragLeave(event, 'modal-drop-zone')" ondrop="handleVideoDrop(event)" class="rounded-[2px] border border-dashed border-[rgba(243,239,230,0.2)] bg-[#0D0B10] p-4 transition-colors">
             <div id="modal-empty-state" class="py-10 text-center space-y-2">
@@ -1026,6 +1137,21 @@
 
         <!-- ZAKŁADKA 03: FILTRY, KADR & DOSTĘPNOŚĆ -->
         <div id="tab-panel-visuals" class="hidden space-y-6">
+          <!-- TRYB WIDOKU EKRANU TV: PEŁNY (HOST + TELEFONY) VS STANDALONE (TYLKO TV) -->
+          <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(201,162,91,0.45)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h4 class="text-xs font-semibold uppercase tracking-[0.16em] text-[#C9A25B]">Tryb widoku ekranu TV</h4>
+              <p class="text-xs text-[#A39B8F] mt-1">
+                <strong>Tryb pełny</strong> ukrywa na TV przyciski sterujące (losowanie, czas, suwaki), bo obsługuje je host z telefonu.
+                <strong>Tryb standalone</strong> zostawia przyciski na TV do gry bez telefonów.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="viewmode-btn-full" onclick="setTvViewMode('full', true)" class="px-3.5 py-2 rounded-[2px] border font-mono-studio text-[10px] uppercase tracking-[0.1em] cursor-pointer">Tryb pełny (Host + Tel.)</button>
+              <button type="button" id="viewmode-btn-standalone" onclick="setTvViewMode('standalone', true)" class="px-3.5 py-2 rounded-[2px] border font-mono-studio text-[10px] uppercase tracking-[0.1em] cursor-pointer">Standalone (Tylko TV)</button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.12)] p-4 flex items-center justify-between gap-3">
               <div>
@@ -1322,6 +1448,50 @@
     </div>
   </div>
 
+  <!-- MODAL 4: PODGLĄD TELEFONU GOŚCIA (ŚCIĄGAWKA 30 SEKUND NA START IMPREZY) -->
+  <div id="guest-guide-modal" class="hidden fixed inset-0 z-50 bg-[#0A090C]/94 flex items-center justify-center p-4" onclick="if(event.target===this)closeGuestGuideModal()">
+    <div class="w-full max-w-5xl max-h-[92vh] overflow-y-auto studio-scroll rounded-[3px] bg-[#131117] border border-[rgba(201,162,91,0.45)] shadow-2xl">
+      <div class="px-6 py-4 bg-[#0D0B10] border-b border-[rgba(243,239,230,0.12)] flex items-center justify-between gap-3">
+        <div>
+          <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block">ŚCIĄGAWKA NA START IMPREZY &bull; 30 SEKUND</span>
+          <h3 class="font-cinema text-2xl sm:text-3xl font-semibold text-[#F3EFE6]">Co goście widzą na swoich telefonach</h3>
+        </div>
+        <button type="button" onclick="closeGuestGuideModal()" class="w-9 h-9 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] flex items-center justify-center cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(201,162,91,0.35)] p-4 flex flex-col gap-3">
+            <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#C9A25B]">1. POCZEKALNIA (ZAKŁADKA SCENA)</span>
+            <img src="/guide/guest-foyer.png" alt="Ekran poczekalni na telefonie gościa" class="w-full rounded-[2px] border border-[rgba(243,239,230,0.16)] bg-[#0A090C]" />
+            <p class="text-xs text-[#F3EFE6]/90 leading-relaxed">
+              Na górze wielki przycisk <strong>„Chcę wystąpić następny”</strong>. Niżej <strong>Wypychanie</strong> na żywo z paskami głosów i <strong>Tarcza</strong>, gdy chcesz odpocząć.
+            </p>
+          </div>
+          <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.14)] p-4 flex flex-col gap-3">
+            <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#C9A25B]">2. GŁOSOWANIE PO SCENIE</span>
+            <img src="/guide/guest-voting.png" alt="Ekran głosowania na telefonie gościa" class="w-full rounded-[2px] border border-[rgba(243,239,230,0.16)] bg-[#0A090C]" />
+            <p class="text-xs text-[#F3EFE6]/90 leading-relaxed">
+              Po stop-klatce karta ocen otwiera się sama: dokładnie widać <strong>kogo oceniasz</strong>, przyznajesz <strong>1–5 Złotych Szpul</strong> i opcjonalny stempel.
+            </p>
+          </div>
+          <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.14)] p-4 flex flex-col gap-3">
+            <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#C9A25B]">3. ZAKŁADKI: PUŁAPKA &amp; CYTAT</span>
+            <img src="/guide/guest-extras.png" alt="Ekran pułapki dialogu i cytatu na telefonie gościa" class="w-full rounded-[2px] border border-[rgba(243,239,230,0.16)] bg-[#0A090C]" />
+            <p class="text-xs text-[#F3EFE6]/90 leading-relaxed">
+              <strong>Pułapka</strong> podrzuca dziwne słowa dla aktorów, a <strong>Cytat</strong> zapisuje najśmieszniejsze teksty na Antrakt. Ikona <strong>(i)</strong> zawsze wyjaśnia szczegóły.
+            </p>
+          </div>
+        </div>
+        <div class="rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.12)] px-4 py-3 text-xs text-[#A39B8F] flex flex-wrap items-center justify-between gap-2">
+          <span><strong class="text-[#C9A25B]">Wskazówka dla prowadzącego:</strong> pokaż kody QR, daj 30 sekund na wpisanie imienia, a potem od razu losuj pierwszą scenę!</span>
+          <button type="button" onclick="closeGuestGuideModal()" class="px-4 py-1.5 rounded-[2px] bg-[#C9A25B] text-[#0A090C] font-mono-studio text-[10px] font-semibold uppercase cursor-pointer">Zamknij</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast powiadomień -->
   <div id="toast-box" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[80] bg-[#1B1822] border border-[rgba(201,162,91,0.55)] text-[#F3EFE6] px-5 py-2.5 rounded-[2px] shadow-2xl font-mono-studio text-xs uppercase tracking-[0.12em] pointer-events-none"></div>
 
@@ -1341,6 +1511,7 @@
     const LS_LETTERBOX = 'kino35_letterbox_v4';
     const LS_FIT = 'kino35_fit_v4';
     const LS_CALM = 'kino35_calm_v4';
+    const LS_VIEW_MODE = 'kino35_view_mode_v4';
     const LS_FOYER_VOL = 'kino35_foyer_vol_v4';
     const LS_GP_LAYOUT = 'kino35_gp_layout_v4';
     const LS_CHRONICLE = 'kino35_chronicle_v4';
@@ -1490,12 +1661,15 @@
       videoFit: 'contain',
       grainLevel: 'subtle',
       calmMode: false,
+      viewMode: 'standalone', // 'standalone' | 'full'
       customCountdownUrl: null,
       customCountdownSize: 0,
       timerInterval: null,
       countdownAnimFrame: null,
       testSceneAnimFrame: null,
       countdownTimeout: null,
+      castIntroTimeout: null,
+      castIntroManual: false,
       preview3sTimeout: null,
       endBannerTimeout: null,
       hudIdleTimeout: null,
@@ -1941,6 +2115,8 @@
         state.letterboxEnabled = localStorage.getItem(LS_LETTERBOX) === '1';
         state.videoFit = localStorage.getItem(LS_FIT) === 'cover' ? 'cover' : 'contain';
         state.calmMode = localStorage.getItem(LS_CALM) === '1';
+        const vm = localStorage.getItem(LS_VIEW_MODE);
+        if (vm === 'full' || vm === 'standalone') state.viewMode = vm;
         const gl = localStorage.getItem(LS_GP_LAYOUT);
         if (gl === 'xbox' || gl === 'nintendo') state.gamepadLayout = gl;
       } catch (e) {}
@@ -1950,8 +2126,42 @@
       applyVideoFitUI();
       applyGrainUI();
       applyCalmModeUI();
+      applyTvViewModeUI();
       updateGamepadLayoutUI();
       setTimeMode('standard');
+    }
+
+    function setTvViewMode(mode, syncServer = false) {
+      if (mode !== 'full' && mode !== 'standalone') return;
+      state.viewMode = mode;
+      try { localStorage.setItem(LS_VIEW_MODE, mode); } catch (e) {}
+      applyTvViewModeUI();
+      if (syncServer && typeof vkWifiPost === 'function' && location.protocol !== 'file:') {
+        vkWifiPost('/api/host/view_mode', { mode });
+      }
+      if (syncServer) {
+        showToast(mode === 'full' ? 'Tryb pełny: czysty ekran TV (sterowanie z telefonu)' : 'Tryb standalone: przyciski widoczne na TV');
+      }
+    }
+
+    function applyTvViewModeUI() {
+      const isFull = state.viewMode === 'full';
+      document.body.classList.toggle('tv-mode-full', isFull);
+      const bFull = document.getElementById('viewmode-btn-full');
+      const bStand = document.getElementById('viewmode-btn-standalone');
+      const clsOn = "px-3.5 py-2 rounded-[2px] border border-[#C9A25B] bg-[#C9A25B]/20 text-[#C9A25B] font-mono-studio text-[10px] uppercase tracking-[0.1em] font-semibold cursor-pointer";
+      const clsOff = "px-3.5 py-2 rounded-[2px] border border-[rgba(243,239,230,0.16)] text-[#A39B8F] hover:text-[#F3EFE6] font-mono-studio text-[10px] uppercase tracking-[0.1em] cursor-pointer";
+      if (bFull) bFull.className = isFull ? clsOn : clsOff;
+      if (bStand) bStand.className = !isFull ? clsOn : clsOff;
+    }
+
+    function openGuestGuideModal() {
+      const m = document.getElementById('guest-guide-modal');
+      if (m) m.classList.remove('hidden');
+    }
+    function closeGuestGuideModal() {
+      const m = document.getElementById('guest-guide-modal');
+      if (m) m.classList.add('hidden');
     }
 
     function setCinemaFilter(filterId) { applyCinemaFilter(filterId, true); }
@@ -2308,6 +2518,31 @@
     /* =========================================================================
        MODUŁY TEMATU, 3 SŁÓW-KLUCZY, TRYBÓW CZASU I PODGLĄDU 3s
        ========================================================================= */
+    function updateStagePromptsUI() {
+      const showcase = document.getElementById('stage-prompts-showcase');
+      const topicBox = document.getElementById('stage-topic-big-box');
+      const topicTxt = document.getElementById('stage-topic-big-text');
+      const kwBox = document.getElementById('stage-keywords-big-box');
+      const kwList = document.getElementById('stage-keywords-big-list');
+      const hasTopic = Boolean(state.topicEnabled && state.currentTopic);
+      const hasKw = Boolean(state.keywordsEnabled && state.currentKeywords && state.currentKeywords.length > 0);
+      if (showcase) showcase.classList.toggle('hidden', !hasTopic && !hasKw);
+      if (topicBox && topicTxt) {
+        topicBox.classList.toggle('hidden', !hasTopic);
+        if (hasTopic) topicTxt.textContent = state.currentTopic;
+      }
+      if (kwBox && kwList) {
+        kwBox.classList.toggle('hidden', !hasKw);
+        if (hasKw) {
+          kwList.innerHTML = state.currentKeywords.map(w =>
+            `<span class="font-mono-studio text-base sm:text-2xl font-bold px-4 py-1.5 rounded-[2px] bg-[#C9A25B] text-[#0A090C] tracking-[0.08em] uppercase shadow">${escapeHtml(w)}</span>`
+          ).join('');
+        }
+      }
+      updatePromptReminderUI();
+      if (typeof syncFullWaitingVisibility === 'function') syncFullWaitingVisibility();
+    }
+
     function toggleTopicModule() {
       state.topicEnabled = !state.topicEnabled;
       document.getElementById('topic-status-dot').className = state.topicEnabled ? "w-2 h-2 rounded-full bg-[#C9A25B]" : "w-2 h-2 rounded-full bg-[#666057]";
@@ -2315,6 +2550,7 @@
       document.getElementById('btn-reroll-topic').classList.toggle('hidden', !state.topicEnabled);
       document.getElementById('topic-content-area').classList.toggle('hidden', !state.topicEnabled);
       if (state.topicEnabled && !state.currentTopic) drawRandomTopic();
+      else updateStagePromptsUI();
     }
 
     function drawRandomTopic() {
@@ -2325,8 +2561,12 @@
       state.currentTopic = next;
       document.getElementById('topic-custom-input').value = next;
       playTone(620, 0.06, 'sine', 0.08);
+      updateStagePromptsUI();
     }
-    function updateCustomTopic(v) { state.currentTopic = v.trim(); }
+    function updateCustomTopic(v) {
+      state.currentTopic = v.trim();
+      updateStagePromptsUI();
+    }
 
     function toggleKeywordsModule() {
       state.keywordsEnabled = !state.keywordsEnabled;
@@ -2335,6 +2575,7 @@
       document.getElementById('btn-reroll-keywords').classList.toggle('hidden', !state.keywordsEnabled);
       document.getElementById('keywords-content-area').classList.toggle('hidden', !state.keywordsEnabled);
       if (state.keywordsEnabled && state.currentKeywords.length === 0) drawRandomKeywords();
+      else updateStagePromptsUI();
     }
 
     function drawRandomKeywords() {
@@ -2345,26 +2586,43 @@
         `<span class="font-mono-studio text-[11px] px-2 py-0.5 bg-[#131117] border border-[rgba(201,162,91,0.4)] text-[#C9A25B] uppercase">${escapeHtml(w)}</span>`
       ).join('');
       playTone(700, 0.06, 'sine', 0.08);
+      updateStagePromptsUI();
     }
 
     function updatePromptReminderUI() {
       const btn = document.getElementById('hud-prompt-reminder');
       const content = document.getElementById('hud-prompt-content');
-      const parts = [];
-      if (state.topicEnabled && state.currentTopic) {
-        parts.push(`<span><strong class="font-mono-studio text-[10px] uppercase text-[#C9A25B] mr-1.5">TEMAT:</strong>${escapeHtml(state.currentTopic)}</span>`);
-      }
-      if (state.keywordsEnabled && state.currentKeywords.length > 0) {
-        parts.push(`<span><strong class="font-mono-studio text-[10px] uppercase text-[#C9A25B] mr-1.5">SŁOWA:</strong>${state.currentKeywords.map(escapeHtml).join(' &bull; ')}</span>`);
-      }
-      if (parts.length === 0) {
+      const hasTopic = Boolean(state.topicEnabled && state.currentTopic);
+      const hasKw = Boolean(state.keywordsEnabled && state.currentKeywords && state.currentKeywords.length > 0);
+      if (!hasTopic && !hasKw) {
         btn.classList.add('hidden');
         return;
       }
       btn.classList.remove('hidden');
-      content.innerHTML = state.promptReminderCollapsed
-        ? '<span class="font-mono-studio text-[10px] uppercase text-[#C9A25B]">Pokaż temat / słowa-klucze</span>'
-        : parts.join('<span class="text-[#666057]">|</span>');
+      if (state.promptReminderCollapsed) {
+        content.innerHTML = '<span class="font-mono-studio text-xs uppercase tracking-[0.16em] text-[#C9A25B]">Pokaż temat i słowa-klucze</span>';
+        return;
+      }
+      const blocks = [];
+      if (hasTopic) {
+        blocks.push(
+          `<div class="leading-tight">` +
+          `<span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block mb-0.5">TEMAT SCENY</span>` +
+          `<span class="font-cinema text-2xl sm:text-4xl font-semibold text-[#F3EFE6]">${escapeHtml(state.currentTopic)}</span>` +
+          `</div>`
+        );
+      }
+      if (hasKw) {
+        blocks.push(
+          `<div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">` +
+          `<span class="font-mono-studio text-[10px] uppercase tracking-[0.2em] text-[#A39B8F] mr-1">SŁOWA:</span>` +
+          state.currentKeywords.map(w =>
+            `<span class="font-mono-studio text-sm sm:text-lg font-bold px-3 py-1 rounded-[2px] bg-[#C9A25B] text-[#0A090C] uppercase tracking-[0.06em]">${escapeHtml(w)}</span>`
+          ).join('') +
+          `</div>`
+        );
+      }
+      content.innerHTML = blocks.join('');
     }
 
     function togglePromptReminderVisibility() {
@@ -2455,10 +2713,14 @@
           videoFit: state.videoFit,
           grainLevel: state.grainLevel,
           calmMode: state.calmMode,
+          viewMode: state.viewMode,
           gamepadLayout: state.gamepadLayout,
           foyerTargetVolume: Math.round(state.foyerTargetVolume * 100)
         },
-        clipsMeta: state.clips.map(c => ({ fileName: c.fileName, title: c.title, cast: c.cast, startSec: c.startSec })),
+        clipsMeta: state.clips.map(c => ({
+          fileName: c.fileName, title: c.title, cast: c.cast,
+          category: c.category || '', roles: c.roles || '', startSec: c.startSec
+        })),
         chronicle: state.chronicle,
         awards: state.awards
       };
@@ -2483,6 +2745,7 @@
           if (data.settings.videoFit) { state.videoFit = data.settings.videoFit; applyVideoFitUI(); }
           if (data.settings.grainLevel) setGrainLevel(data.settings.grainLevel);
           if (typeof data.settings.calmMode === 'boolean') { state.calmMode = data.settings.calmMode; applyCalmModeUI(); }
+          if (data.settings.viewMode === 'full' || data.settings.viewMode === 'standalone') setTvViewMode(data.settings.viewMode, true);
           if (data.settings.gamepadLayout) setGamepadLayout(data.settings.gamepadLayout);
           if (data.settings.foyerTargetVolume) setFoyerTargetVolume(data.settings.foyerTargetVolume);
         }
@@ -2492,11 +2755,14 @@
             if (match) {
               match.title = meta.title || match.title;
               match.cast = meta.cast || match.cast;
+              match.category = meta.category || '';
+              match.roles = meta.roles || '';
               match.startSec = meta.startSec || 0;
               await persistClipMeta(match);
             }
           }
           renderModalClipsList();
+          if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
         }
         if (Array.isArray(data.chronicle)) {
           state.chronicle = data.chronicle;
@@ -2557,6 +2823,7 @@
           const dur = item.durationSec || await probeVideoDuration(url);
           state.clips.push({
             id: item.id, number: i + 1, title: item.title, cast: item.cast || '2 os.',
+            category: item.category || '', roles: item.roles || '',
             startSec: item.startSec || 0, durationSec: dur, fileName: item.fileName,
             url, played: Boolean(item.played), order: i + 1, blob: item.blob, size: item.blob ? item.blob.size : 0
           });
@@ -2585,6 +2852,7 @@
       renderFoyerTracksList();
       updateStorageUsageUI();
       updateStageAvailability();
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
     }
 
     async function addVideoFiles(files) {
@@ -2596,6 +2864,7 @@
         const durationSec = await probeVideoDuration(url);
         const clipObj = {
           id, number: nextNum, title: file.name.replace(/\.[^/.]+$/, ""), cast: '2 os.',
+          category: '', roles: '',
           startSec: 0, durationSec, fileName: file.name, url, played: false, order: nextNum, blob: file, size: file.size || 0
         };
         state.clips.push(clipObj);
@@ -2604,13 +2873,15 @@
       renderModalClipsList();
       updateStorageUsageUI();
       updateStageAvailability();
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
       showToast(`Dodano ${files.length} ${files.length === 1 ? 'rolkę' : 'rolki'}`);
     }
 
     async function persistClipMeta(c) {
       if (!c || !c.blob) return;
       await dbPut(STORE_CLIPS, {
-        id: c.id, title: c.title, cast: c.cast, startSec: c.startSec, durationSec: c.durationSec,
+        id: c.id, title: c.title, cast: c.cast, category: c.category || '', roles: c.roles || '',
+        startSec: c.startSec, durationSec: c.durationSec,
         fileName: c.fileName, played: c.played, order: c.number, blob: c.blob
       }).catch(() => {});
     }
@@ -2625,29 +2896,40 @@
       state.clips.forEach((clip, idx) => {
         clip.number = idx + 1;
         const row = document.createElement('div');
-        row.className = "grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3 rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.1)]";
+        row.className = "p-3 rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.1)] space-y-2";
         row.innerHTML = `
-          <div class="md:col-span-2 flex items-center gap-2">
-            <span class="font-mono-studio text-[11px] text-[#C9A25B] px-2 py-1 bg-[#0A090C] border border-[rgba(201,162,91,0.35)]">#${formatTapeNumber(clip.number)}</span>
-            ${clip.played ? '<span class="font-mono-studio text-[9px] uppercase text-[#A39B8F]">Zagrane</span>' : ''}
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+            <div class="md:col-span-2 flex items-center gap-2">
+              <span class="font-mono-studio text-[11px] text-[#C9A25B] px-2 py-1 bg-[#0A090C] border border-[rgba(201,162,91,0.35)]">#${formatTapeNumber(clip.number)}</span>
+              ${clip.played ? '<span class="font-mono-studio text-[9px] uppercase text-[#A39B8F]">Zagrane</span>' : ''}
+            </div>
+            <div class="md:col-span-4 min-w-0">
+              <input type="text" value="${escapeHtml(clip.title)}" oninput="updateClipField('${clip.id}', 'title', this.value)" placeholder="Tytuł sceny" class="w-full px-2.5 py-1.5 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.14)] focus:border-[#C9A25B] focus:outline-none text-sm text-[#F3EFE6]" />
+              <p class="font-mono-studio text-[10px] text-[#666057] truncate mt-0.5">${escapeHtml(clip.fileName)} (${formatTime(clip.durationSec)})</p>
+            </div>
+            <div class="md:col-span-2">
+              <select onchange="updateClipField('${clip.id}', 'cast', this.value)" class="w-full px-2 py-1.5 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.14)] text-xs font-mono-studio text-[#F3EFE6]">
+                <option value="1 os." ${clip.cast === '1 os.' ? 'selected' : ''}>1 os.</option>
+                <option value="2 os." ${clip.cast === '2 os.' ? 'selected' : ''}>2 os.</option>
+                <option value="3 os." ${clip.cast === '3 os.' ? 'selected' : ''}>3 os.</option>
+                <option value="4+ os." ${clip.cast === '4+ os.' ? 'selected' : ''}>4+ os.</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <input type="text" value="${formatTime(clip.startSec)}" onchange="updateClipStart('${clip.id}', this.value)" title="Punkt startu MM:SS" class="w-full px-2.5 py-1.5 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#C9A25B]" />
+            </div>
+            <div class="md:col-span-2 flex justify-end gap-1.5">
+              <button type="button" onclick="selectSpecificClip('${clip.id}');closeConfigModal()" title="Wystaw tę scenę od razu" class="px-2.5 py-1.5 rounded-[2px] bg-[#C9A25B]/20 hover:bg-[#C9A25B] border border-[#C9A25B]/60 font-mono-studio text-[10px] uppercase text-[#C9A25B] hover:text-[#0A090C] cursor-pointer">Wybierz</button>
+              <button type="button" onclick="removeClip('${clip.id}')" class="px-2.5 py-1.5 rounded-[2px] bg-[#131117] hover:bg-[#36050B] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase text-[#A39B8F] hover:text-[#F3EFE6] cursor-pointer">Usuń</button>
+            </div>
           </div>
-          <div class="md:col-span-4 min-w-0">
-            <input type="text" value="${escapeHtml(clip.title)}" oninput="updateClipField('${clip.id}', 'title', this.value)" class="w-full px-2.5 py-1.5 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.14)] focus:border-[#C9A25B] focus:outline-none text-sm text-[#F3EFE6]" />
-            <p class="font-mono-studio text-[10px] text-[#666057] truncate mt-0.5">${escapeHtml(clip.fileName)} (${formatTime(clip.durationSec)})</p>
-          </div>
-          <div class="md:col-span-2">
-            <select onchange="updateClipField('${clip.id}', 'cast', this.value)" class="w-full px-2 py-1.5 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.14)] text-xs font-mono-studio text-[#F3EFE6]">
-              <option value="1 os." ${clip.cast === '1 os.' ? 'selected' : ''}>1 os.</option>
-              <option value="2 os." ${clip.cast === '2 os.' ? 'selected' : ''}>2 os.</option>
-              <option value="3 os." ${clip.cast === '3 os.' ? 'selected' : ''}>3 os.</option>
-              <option value="4+ os." ${clip.cast === '4+ os.' ? 'selected' : ''}>4+ os.</option>
-            </select>
-          </div>
-          <div class="md:col-span-2">
-            <input type="text" value="${formatTime(clip.startSec)}" onchange="updateClipStart('${clip.id}', this.value)" title="Punkt startu MM:SS" class="w-full px-2.5 py-1.5 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#C9A25B]" />
-          </div>
-          <div class="md:col-span-2 flex justify-end">
-            <button type="button" onclick="removeClip('${clip.id}')" class="px-3 py-1.5 rounded-[2px] bg-[#131117] hover:bg-[#36050B] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase text-[#A39B8F] hover:text-[#F3EFE6] cursor-pointer">Usuń</button>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <div class="md:col-span-4 md:col-start-3">
+              <input type="text" list="clip-categories-list" value="${escapeHtml(clip.category || '')}" oninput="updateClipField('${clip.id}', 'category', this.value)" placeholder="Kategoria / klimat (np. Komedia, Akcja)..." class="w-full px-2.5 py-1 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.12)] focus:border-[#C9A25B] focus:outline-none text-xs text-[#F3EFE6]" />
+            </div>
+            <div class="md:col-span-6">
+              <input type="text" value="${escapeHtml(clip.roles || '')}" oninput="updateClipField('${clip.id}', 'roles', this.value)" placeholder="Role w scenie po przecinku (np. Szef, Pracownik)..." class="w-full px-2.5 py-1 rounded-[2px] bg-[#0D0B10] border border-[rgba(243,239,230,0.12)] focus:border-[#C9A25B] focus:outline-none text-xs text-[#F3EFE6]" />
+            </div>
           </div>
         `;
         listEl.appendChild(row);
@@ -2657,9 +2939,13 @@
     async function updateClipField(id, field, val) {
       const c = state.clips.find(x => x.id === id);
       if (!c) return;
-      c[field] = field === 'title' ? (val.trim() || `Rolka #${formatTapeNumber(c.number)}`) : val;
+      c[field] = field === 'title' ? (val.trim() || `Rolka #${formatTapeNumber(c.number)}`) : val.trim();
       await persistClipMeta(c);
-      if (state.selectedClipId === id) syncSelectedClipUI(c);
+      if (state.selectedClipId === id) {
+        syncSelectedClipUI(c);
+        if (typeof vkPushScenePreview === 'function') vkPushScenePreview(c);
+      }
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
     }
     async function updateClipStart(id, mmss) {
       const c = state.clips.find(x => x.id === id);
@@ -2670,6 +2956,7 @@
       await persistClipMeta(c);
       renderModalClipsList();
       if (state.selectedClipId === id) syncSelectedClipUI(c);
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
     }
     async function removeClip(id) {
       const idx = state.clips.findIndex(x => x.id === id);
@@ -2679,16 +2966,19 @@
       await dbDelete(STORE_CLIPS, id).catch(() => {});
       if (state.selectedClipId === id) { state.selectedClipId = null; state.hasDrawnClip = false; state.hasDrawnTime = false; }
       renderModalClipsList(); updateStorageUsageUI(); updateStageAvailability();
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
     }
     async function clearAllStoredClips() {
       state.clips.forEach(c => URL.revokeObjectURL(c.url));
       state.clips = []; state.selectedClipId = null; state.hasDrawnClip = false; state.hasDrawnTime = false;
       await dbClear(STORE_CLIPS).catch(() => {});
       renderModalClipsList(); updateStorageUsageUI(); updateStageAvailability();
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
     }
     async function resetPlayedClips() {
       for (const c of state.clips) { c.played = false; await persistClipMeta(c); }
       renderModalClipsList(); updateStageAvailability();
+      if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
       showToast("Wszystkie rolki wróciły do puli");
     }
 
@@ -2893,11 +3183,53 @@
       const avail = getAvailableClipSeconds(clip);
       document.getElementById('drawn-dubbing-number').textContent = numLabel;
       document.getElementById('drawn-cast-badge').textContent = `OBSADA: ${clip.cast.toUpperCase()}`;
+      const catEl = document.getElementById('drawn-category-badge');
+      if (catEl) {
+        if (clip.category) {
+          catEl.textContent = clip.category.toUpperCase();
+          catEl.classList.remove('hidden');
+        } else {
+          catEl.classList.add('hidden');
+        }
+      }
+      const rolesEl = document.getElementById('drawn-roles-hint');
+      if (rolesEl) {
+        if (clip.roles) {
+          rolesEl.textContent = 'ROLE: ' + clip.roles;
+          rolesEl.classList.remove('hidden');
+        } else {
+          rolesEl.classList.add('hidden');
+        }
+      }
       document.getElementById('drawn-meta-badge').textContent = `START ${formatTime(clip.startSec)} \u2022 DŁ. ${formatTime(avail)}`;
       document.getElementById('drawn-clip-title').textContent = clip.title;
       document.getElementById('hud-dubbing-badge').textContent = numLabel;
       document.getElementById('hud-movie-title').textContent = clip.title;
       updateSliderLimitsForSelectedClip();
+    }
+
+    function syncFullWaitingVisibility() {
+      const el = document.getElementById('tv-full-waiting');
+      if (!el) return;
+      const hasTopic = Boolean(state.topicEnabled && state.currentTopic);
+      const hasKw = Boolean(state.keywordsEnabled && state.currentKeywords && state.currentKeywords.length > 0);
+      el.classList.toggle('hidden', state.hasDrawnClip || hasTopic || hasKw);
+    }
+
+    function syncStandaloneClipSelect() {
+      const sel = document.getElementById('standalone-clip-select');
+      if (!sel) return;
+      const html = '<option value="">— Lub wybierz konkretną scenę ręcznie —</option>' +
+        state.clips.map(c => {
+          const meta = [c.cast, c.category, c.played ? 'zagrane' : ''].filter(Boolean).join(' · ');
+          return `<option value="${escapeHtml(c.id)}">#${formatTapeNumber(c.number)} ${escapeHtml(c.title)}${meta ? ' [' + escapeHtml(meta) + ']' : ''}</option>`;
+        }).join('');
+      if (sel.dataset.lastHtml !== html) {
+        sel.innerHTML = html;
+        sel.dataset.lastHtml = html;
+      }
+      if (state.hasDrawnClip && state.selectedClipId) sel.value = state.selectedClipId;
+      else sel.value = '';
     }
 
     function updateStageAvailability() {
@@ -2907,6 +3239,7 @@
       document.getElementById('stage-total-count').textContent = state.clips.length;
       document.getElementById('stage-no-clips-box').classList.toggle('hidden', state.clips.length > 0);
       document.getElementById('stage-sequence-box').classList.toggle('hidden', state.clips.length === 0);
+      syncStandaloneClipSelect();
       if (state.clips.length > 0) syncSequenceButtons();
     }
 
@@ -2919,6 +3252,26 @@
       document.getElementById('reroll-links-row').classList.toggle('hidden', !state.hasDrawnClip);
       document.getElementById('reroll-time-sep').classList.toggle('hidden', !state.hasDrawnTime);
       document.getElementById('reroll-time-link').classList.toggle('hidden', !state.hasDrawnTime);
+      syncStandaloneClipSelect();
+      syncFullWaitingVisibility();
+    }
+
+    function selectSpecificClip(clipId) {
+      const chosen = state.clips.find(c => c.id === clipId);
+      if (!chosen) return;
+      if (state.phase === 'ended') resetStageForNextRound();
+      if (state.phase !== 'idle') return;
+      state.selectedClipId = chosen.id;
+      state.hasDrawnClip = true;
+      state.isTestScene = false;
+      const v = document.getElementById('main-video-player');
+      v.src = chosen.url; v.muted = state.videoMuted; v.load();
+      syncSelectedClipUI(chosen);
+      playTone(784, 0.14, 'sine', 0.12);
+      syncSequenceButtons();
+      if (typeof vkPushScenePreview === 'function') vkPushScenePreview(chosen);
+      if (typeof vkReportStatus === 'function') vkReportStatus(true);
+      showToast(`Wybrano: #${formatTapeNumber(chosen.number)} ${chosen.title}`);
     }
 
     function drawDubbingClip() {
@@ -2952,6 +3305,8 @@
           syncSelectedClipUI(chosen);
           playTone(784, 0.14, 'sine', 0.12);
           syncSequenceButtons();
+          if (typeof vkPushScenePreview === 'function') vkPushScenePreview(chosen);
+          if (typeof vkReportStatus === 'function') vkReportStatus(true);
         }
       }, 65);
     }
@@ -2982,6 +3337,8 @@
           state.hasDrawnTime = true;
           playTone(880, 0.14, 'sine', 0.12);
           syncSequenceButtons();
+          if (typeof vkPushScenePreview === 'function' && clip) vkPushScenePreview(clip);
+          if (typeof vkReportStatus === 'function') vkReportStatus(true);
         }
       }, 55);
     }
@@ -2994,7 +3351,125 @@
       document.getElementById('duration-slider').value = String(c);
       updateHudTimerDisplay(c);
     }
-    function adjustDuration(d) { setDurationSeconds(state.durationSeconds + d); playTone(580, 0.05, 'sine', 0.06); }
+    function adjustDuration(d) {
+      setDurationSeconds(state.durationSeconds + d);
+      state.hasDrawnTime = true;
+      syncSequenceButtons();
+      playTone(580, 0.05, 'sine', 0.06);
+    }
+
+    /* Plansza przed startem sceny: kto występuje i jaką rolę dubbinguje */
+    function getEffectiveCastList() {
+      const s = typeof vkWifiState !== 'undefined' ? vkWifiState : null;
+      const clip = state.clips.find(c => c.id === state.selectedClipId);
+      const clipRoles = clip && clip.roles
+        ? String(clip.roles).split(',').map(r => r.trim()).filter(Boolean)
+        : [];
+      if (s && Array.isArray(s.activeCast) && s.activeCast.length) {
+        return s.activeCast.map((c, idx) => ({
+          name: c.name,
+          role: c.role || clipRoles[idx] || `Postać ${idx + 1}`
+        }));
+      }
+      if (s && s.activePair) {
+        const names = String(s.activePair).split(/\s*(?:&|\+|,)\s*/).map(x => x.trim()).filter(Boolean);
+        return names.map((name, idx) => ({
+          name,
+          role: clipRoles[idx] || `Postać ${idx + 1}`
+        }));
+      }
+      return [];
+    }
+
+    function showCastIntroOverlay(opts = {}) {
+      const autoAdvance = opts.autoAdvance !== false;
+      const cast = getEffectiveCastList();
+      const clip = state.clips.find(c => c.id === state.selectedClipId);
+      const ov = document.getElementById('cast-intro-overlay');
+      if (!ov) return false;
+      if (!cast.length && autoAdvance) return false;
+
+      const kicker = document.getElementById('cast-intro-kicker');
+      const titleEl = document.getElementById('cast-intro-scene-title');
+      const cardsEl = document.getElementById('cast-intro-cards');
+      const kickerParts = ['KTO KOGO GRA'];
+      if (clip) kickerParts.push(`ROLKA #${formatTapeNumber(clip.number)}`);
+      if (clip && clip.category) kickerParts.push(clip.category.toUpperCase());
+      kicker.textContent = kickerParts.join(' • ');
+      titleEl.textContent = clip ? clip.title : (state.isTestScene ? 'Próba techniczna' : 'Przygotujcie się do sceny');
+
+      if (cast.length) {
+        cardsEl.className = cast.length === 1
+          ? 'grid grid-cols-1 gap-4 max-w-md mx-auto'
+          : (cast.length === 2
+              ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto'
+              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto');
+        cardsEl.innerHTML = cast.map((member, idx) => `
+          <div class="rounded-[2px] bg-[#131117] border-2 border-[rgba(201,162,91,0.65)] px-6 py-5 shadow-2xl">
+            <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#A39B8F] block mb-1">AKTOR ${idx + 1}</span>
+            <div class="font-cinema text-3xl sm:text-5xl font-semibold text-[#F3EFE6] leading-tight mb-2.5">${escapeHtml(member.name)}</div>
+            <div class="inline-block px-3.5 py-1 rounded-[2px] bg-[#C9A25B] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-bold uppercase tracking-[0.14em]">
+              ${escapeHtml(member.role || ('Postać ' + (idx + 1)))}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        cardsEl.innerHTML = '<div class="font-mono-studio text-sm uppercase tracking-[0.18em] text-[#A39B8F]">Brak przypisanej obsady — ustaw aktorów w Reżyserce</div>';
+      }
+
+      const promptsWrap = document.getElementById('cast-intro-prompts');
+      const topicWrap = document.getElementById('cast-intro-topic-wrap');
+      const kwWrap = document.getElementById('cast-intro-keywords-wrap');
+      const hasTopic = Boolean(state.topicEnabled && state.currentTopic);
+      const hasKw = Boolean(state.keywordsEnabled && state.currentKeywords && state.currentKeywords.length > 0);
+      promptsWrap.classList.toggle('hidden', !hasTopic && !hasKw);
+      topicWrap.classList.toggle('hidden', !hasTopic);
+      if (hasTopic) document.getElementById('cast-intro-topic').textContent = state.currentTopic;
+      kwWrap.classList.toggle('hidden', !hasKw);
+      if (hasKw) {
+        document.getElementById('cast-intro-keywords').innerHTML = state.currentKeywords.map(w =>
+          `<span class="font-mono-studio text-sm sm:text-xl font-bold px-3.5 py-1 rounded-[2px] bg-[#C9A25B] text-[#0A090C] uppercase">${escapeHtml(w)}</span>`
+        ).join('');
+      }
+
+      const progWrap = document.getElementById('cast-intro-progress-wrap');
+      const progBar = document.getElementById('cast-intro-progress-bar');
+      progWrap.classList.toggle('hidden', !autoAdvance);
+      progBar.classList.remove('cast-progress-anim');
+      void progBar.offsetWidth;
+      if (autoAdvance) progBar.classList.add('cast-progress-anim');
+
+      state.castIntroManual = !autoAdvance;
+      ov.classList.remove('hidden');
+      clearTimeout(state.castIntroTimeout);
+      if (autoAdvance) {
+        state.phase = 'cast_intro';
+        state.castIntroTimeout = setTimeout(() => {
+          if (state.phase === 'cast_intro') {
+            hideCastIntroOverlay();
+            startCountdownPhase();
+          }
+        }, 4500);
+      }
+      if (typeof vkReportStatus === 'function') vkReportStatus(true);
+      return true;
+    }
+
+    function hideCastIntroOverlay() {
+      clearTimeout(state.castIntroTimeout);
+      state.castIntroManual = false;
+      const ov = document.getElementById('cast-intro-overlay');
+      if (ov) ov.classList.add('hidden');
+    }
+
+    function skipCastIntroIfActive() {
+      if (state.phase === 'cast_intro') {
+        hideCastIntroOverlay();
+        startCountdownPhase();
+      } else if (state.castIntroManual) {
+        hideCastIntroOverlay();
+      }
+    }
 
     /* Auto-Hide HUD + cursor: none po 3s bezruchu */
     function revealHudTemporarily() {
@@ -3022,6 +3497,7 @@
 
       ensureAudioContext();
       clearTimeout(state.endBannerTimeout);
+      hideCastIntroOverlay();
       state.originalPreviewMode = false;
       state.promptReminderCollapsed = false;
       state.phase = 'curtain_opening';
@@ -3060,17 +3536,21 @@
           mainVideo.currentTime = clip.startSec || 0;
           clip.played = true;
           await persistClipMeta(clip);
+          if (typeof vkSyncClipsCatalog === 'function') vkSyncClipsCatalog();
         }
       }
 
       document.getElementById('curtain-container').classList.add('stage-open');
       playTone(196, 0.3, 'sine', 0.1);
       state.countdownTimeout = setTimeout(() => {
-        if (state.phase === 'curtain_opening') startCountdownPhase();
+        if (state.phase !== 'curtain_opening') return;
+        const shown = !state.isTestScene && showCastIntroOverlay({ autoAdvance: true });
+        if (!shown) startCountdownPhase();
       }, 1250);
     }
 
     function startCountdownPhase() {
+      hideCastIntroOverlay();
       state.phase = 'countdown';
       if (state.customCountdownUrl && !state.isTestScene) {
         const cv = document.getElementById('custom-countdown-player');
@@ -3224,10 +3704,12 @@
     function finishPerformance(naturalEnd) {
       clearInterval(state.timerInterval);
       clearTimeout(state.countdownTimeout);
+      clearTimeout(state.castIntroTimeout);
       clearTimeout(state.endBannerTimeout);
       clearTimeout(state.hudIdleTimeout);
       cancelAnimationFrame(state.countdownAnimFrame);
       cancelAnimationFrame(state.testSceneAnimFrame);
+      hideCastIntroOverlay();
       clearTimeSignals();
 
       const v = document.getElementById('main-video-player');
@@ -3250,7 +3732,12 @@
           const clip = state.clips.find(c => c.id === state.selectedClipId);
           if (clip) addChronicleEntry(clip.title, clip.cast, state.durationSeconds);
         }
-        document.getElementById('round-end-actors-input').value = '';
+        const activePair = (typeof vkWifiState !== 'undefined' && vkWifiState && vkWifiState.activePair) ? vkWifiState.activePair : '';
+        document.getElementById('round-end-actors-input').value = activePair;
+        if (activePair && state.chronicle.length > 0 && !state.chronicle[state.chronicle.length - 1].actors) {
+          state.chronicle[state.chronicle.length - 1].actors = activePair;
+          saveChronicle();
+        }
         document.getElementById('round-end-chronicle-row').classList.toggle('hidden', state.isTestScene);
         document.getElementById('round-end-banner').classList.remove('hidden');
 
@@ -3290,6 +3777,8 @@
 
     function resetStageForNextRound() {
       clearTimeout(state.endBannerTimeout);
+      clearTimeout(state.castIntroTimeout);
+      hideCastIntroOverlay();
       clearTimeSignals();
       cancelAnimationFrame(state.testSceneAnimFrame);
       const v = document.getElementById('main-video-player');
@@ -3320,6 +3809,10 @@
       syncMuteButtonUI();
       state.phase = 'idle';
       updateStageAvailability();
+      if (typeof vkClearScenePreview === 'function') vkClearScenePreview();
+      if (location.protocol !== 'file:' && typeof vkSetPhaseFromTv === 'function' && typeof vkApplyingRemote !== 'undefined' && !vkApplyingRemote && typeof vkWifiState !== 'undefined' && vkWifiState && vkWifiState.phase === 'voting') {
+        vkSetPhaseFromTv('foyer');
+      }
       if (shouldFoyerMusicPlay()) fadeInFoyerMusic(1600);
       else updateFoyerButtonUI();
     }
@@ -3517,7 +4010,7 @@
     }
 
     function vkIsPerforming() {
-      return ['preview3s', 'curtain_opening', 'countdown', 'playing', 'paused'].includes(state.phase);
+      return ['preview3s', 'curtain_opening', 'cast_intro', 'countdown', 'playing', 'paused'].includes(state.phase);
     }
 
     function vkGalaOpen() {
@@ -3525,41 +4018,68 @@
       return Boolean(g && !g.classList.contains('hidden'));
     }
 
-    function vkWaitFor(cond, timeoutMs) {
-      return new Promise((resolve) => {
-        const t0 = Date.now();
-        const tick = () => {
-          if (cond()) return resolve(true);
-          if (Date.now() - t0 > timeoutMs) return resolve(false);
-          setTimeout(tick, 60);
-        };
-        tick();
+    function vkSyncClipsCatalog() {
+      if (location.protocol === 'file:') return;
+      const clips = (state.clips || []).map(c => ({
+        id: c.id,
+        number: c.number,
+        title: c.title,
+        cast: c.cast || '2 os.',
+        category: c.category || '',
+        roles: c.roles || '',
+        startSec: c.startSec || 0,
+        durationSec: c.durationSec || 0,
+        played: Boolean(c.played)
+      }));
+      vkWifiPost('/api/host/clips_catalog', { clips });
+    }
+
+    function vkPushScenePreview(clip) {
+      if (location.protocol === 'file:' || !clip) return;
+      const m = String(clip.cast || '2 os.').match(/\d+/);
+      const castCount = m ? Math.max(1, Math.min(8, parseInt(m[0], 10))) : 2;
+      vkWifiPost('/api/host/scene_preview', {
+        clipId: clip.id,
+        number: clip.number,
+        title: clip.title,
+        category: clip.category || '',
+        cast: clip.cast || '2 os.',
+        castCount,
+        roles: clip.roles || '',
+        duration: state.hasDrawnTime ? state.durationSeconds : null
       });
     }
 
-    // "Projekcja" z telefonu: to samo, co kolejne naciśnięcia głównego przycisku na TV.
-    async function vkStartProjectionFromHost(force) {
+    function vkClearScenePreview() {
+      if (location.protocol === 'file:') return;
+      vkWifiPost('/api/host/scene_preview', { clear: true });
+    }
+
+    // Ręczny start sceny z Reżyserki: nigdy nie losuje i nie startuje automatycznie po samym losowaniu.
+    async function vkStartShowFromHost() {
+      if (state.phase === 'cast_intro') {
+        skipCastIntroIfActive();
+        return;
+      }
       if (vkProjectionBusy || vkIsPerforming()) return;
       vkProjectionBusy = true;
       try {
         if (state.phase === 'ended') resetStageForNextRound();
         if (state.currentSlide !== 1) goToSlide(1);
         if (!state.clips.length) {
-          showToast('Brak filmów — puszczam próbę techniczną. Filmy dodasz w „Rolki”.');
+          showToast('Brak filmów — puszczam próbę techniczną. Filmy dodasz w „Reżyserce”.');
           startTechnicalTest();
           return;
         }
         if (!state.hasDrawnClip) {
-          drawDubbingClip();
-          if (!(await vkWaitFor(() => state.hasDrawnClip, 4000))) return;
-          await new Promise(r => setTimeout(r, 700));
+          showToast('Najpierw wylosuj albo wybierz scenę — potem kliknij Start');
+          return;
         }
         if (!state.hasDrawnTime) {
-          drawPerformanceTime();
-          if (!(await vkWaitFor(() => state.hasDrawnTime, 4000))) return;
-          await new Promise(r => setTimeout(r, 900));
+          state.hasDrawnTime = true;
+          syncSequenceButtons();
         }
-        if ((force || vkLastPhase === 'projection') && state.phase === 'idle') await startShowSequence();
+        if (state.phase === 'idle') await startShowSequence();
       } finally {
         vkProjectionBusy = false;
       }
@@ -3574,6 +4094,8 @@
         if (phase === 'foyer') {
           if (vkIsPerforming()) finishPerformance(false);
           else if (state.phase === 'ended') resetStageForNextRound();
+        } else if (phase === 'projection') {
+          if (state.currentSlide !== 1) goToSlide(1);
         } else if (phase === 'voting') {
           if (vkIsPerforming()) finishPerformance(true);
         } else if (phase === 'antrakt') {
@@ -3585,7 +4107,6 @@
           if (!vkGalaOpen()) openAwardsGala();
         }
       });
-      if (phase === 'projection' && !initial) vkStartProjectionFromHost();
       vkSyncVotingOverlay();
     }
 
@@ -3607,6 +4128,18 @@
       const votes = s.currentRoundVoteCount || 0;
       const total = Math.max(s.guestCount || 0, votes);
       document.getElementById('tv-voting-pair').textContent = (round && round.pair) || s.activePair || 'OCEŃCIE SCENĘ';
+      const castEl = document.getElementById('tv-voting-cast-roles');
+      const cast = (round && Array.isArray(round.cast) && round.cast.length) ? round.cast : (s.activeCast || []);
+      if (castEl) {
+        if (cast.some(c => c.role)) {
+          castEl.classList.remove('hidden');
+          castEl.innerHTML = cast.map(c =>
+            `<span class="px-3 py-1 rounded-[2px] bg-[#131117]/90 border border-[rgba(201,162,91,0.5)] font-mono-studio text-xs uppercase tracking-[0.12em] text-[#F3EFE6]"><strong class="text-[#C9A25B]">${escapeHtml(c.name)}</strong>${c.role ? ' → ' + escapeHtml(c.role) : ''}</span>`
+          ).join('');
+        } else {
+          castEl.classList.add('hidden');
+        }
+      }
       document.getElementById('tv-voting-title').textContent = round ? ('„' + round.title + '”') : '';
       document.getElementById('tv-voting-count').textContent = `GŁOSY: ${votes} / ${total}`;
       document.getElementById('tv-voting-bar').style.width = (total ? Math.round(votes / total * 100) : 0) + '%';
@@ -3615,6 +4148,67 @@
 
     function vkSetPhaseFromTv(phase) {
       vkWifiPost('/api/host/phase', { phase });
+    }
+
+    function vkRenderStageCast(s) {
+      const box = document.getElementById('stage-cast-banner');
+      const chips = document.getElementById('stage-cast-chips');
+      if (!box || !chips) return;
+      const cast = (s && Array.isArray(s.activeCast) && s.activeCast.length)
+        ? s.activeCast
+        : (s && s.activePair ? s.activePair.split(/\s*(?:&|\+|,)\s*/).filter(Boolean).map(name => ({ name, role: '' })) : []);
+      if (!cast.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      chips.innerHTML = cast.map((m, idx) => `
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[2px] bg-[#131117] border border-[rgba(201,162,91,0.55)]">
+          <span class="font-cinema text-xl sm:text-2xl font-semibold text-[#F3EFE6]">${escapeHtml(m.name)}</span>
+          <span class="font-mono-studio text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-[#C9A25B] text-[#0A090C] font-bold">${escapeHtml(m.role || ('Postać ' + (idx + 1)))}</span>
+        </div>
+      `).join('');
+    }
+
+    function vkRenderFullPushLive(s) {
+      const box = document.getElementById('tv-full-push-live');
+      if (!box) return;
+      const rank = (s && s.pushRanking) || [];
+      const slots = (s && s.pushSlots) || 2;
+      if (!rank.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      const maxVotes = Math.max(1, rank[0].votes);
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="rounded-[2px] bg-[#0A090C]/85 border border-[rgba(201,162,91,0.4)] p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono-studio text-[10px] uppercase tracking-[0.22em] text-[#C9A25B]">WYPCHNIĘCIE NA ŻYWO (TOP ${slots})</span>
+            <span class="font-mono-studio text-[10px] uppercase text-[#A39B8F]">${s.pushVoteCount || 0} gł.</span>
+          </div>
+          <div class="space-y-2">
+            ${rank.slice(0, 5).map((item, idx) => {
+              const pct = Math.round((item.votes / maxVotes) * 100);
+              const win = idx < slots;
+              return `
+                <div class="flex items-center gap-3">
+                  <span class="font-mono-studio text-xs w-6 ${win ? 'text-[#C9A25B] font-bold' : 'text-[#A39B8F]'}">#${idx + 1}</span>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="font-semibold ${win ? 'text-[#F3EFE6]' : 'text-[#A39B8F]'} truncate">${escapeHtml(item.name)}</span>
+                      <span class="font-mono-studio ${win ? 'text-[#C9A25B]' : 'text-[#A39B8F]'}">${item.votes} gł.</span>
+                    </div>
+                    <div class="h-1.5 bg-[#1B1822] rounded-[2px] overflow-hidden">
+                      <div class="h-full ${win ? 'bg-[#C9A25B]' : 'bg-[#666057]'}" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
     }
 
     /* ---- Pilot TV: komendy z telefonu prowadzącego ---- */
@@ -3652,8 +4246,20 @@
 
     function vkShowPushRanking() {
       const rank = (vkWifiState && vkWifiState.pushRanking) || [];
-      if (!rank.length) { vkAnnounce({ kicker: 'ZŁOŚLIWE WYPCHNIĘCIE', title: 'Brak głosów', sub: 'Głosujcie na telefonach, kogo wypchnąć na scenę', seconds: 6 }); return; }
-      vkAnnounce({ kicker: 'PUBLICZNOŚĆ WYPYCHA NA SCENĘ', title: rank[0].name, sub: `${rank[0].votes} gł.`, list: rank.slice(1, 4).map(x => `${x.name} — ${x.votes} gł.`), seconds: 10 });
+      const slots = (vkWifiState && vkWifiState.pushSlots) || 2;
+      if (!rank.length) {
+        vkAnnounce({ kicker: 'ZŁOŚLIWE WYPCHNIĘCIE', title: 'Brak głosów', sub: 'Głosujcie na telefonach, kogo wypchnąć na scenę', seconds: 6 });
+        return;
+      }
+      const winners = rank.slice(0, slots);
+      const rest = rank.slice(slots, slots + 4);
+      vkAnnounce({
+        kicker: `PUBLICZNOŚĆ WYPYCHA NA SCENĘ (TOP ${winners.length})`,
+        title: winners.map(w => w.name).join(' & '),
+        sub: winners.map(w => `${w.name}: ${w.votes} gł.`).join('  ·  '),
+        list: rest.map((x, idx) => `#${slots + idx + 1} ${x.name} — ${x.votes} gł.`),
+        seconds: 10
+      });
       playDrumroll();
     }
 
@@ -3673,17 +4279,20 @@
         case 'gala': vkRemote(() => { if (!vkGalaOpen()) openAwardsGala(); }); break;
         case 'gala_close': vkRemote(() => { if (vkGalaOpen()) closeAwardsGala(); }); break;
         // przebieg sceny
-        case 'draw_clip': if (idle) { vkEnsureStage(); if (!state.clips.length) showToast('Brak filmów — dodaj je w „Rolki”'); else drawDubbingClip(); } break;
+        case 'draw_clip': if (idle) { vkEnsureStage(); if (!state.clips.length) showToast('Brak filmów — dodaj je w „Reżyserce”'); else drawDubbingClip(); } break;
+        case 'select_clip': if (idle || state.phase === 'ended') { vkEnsureStage(); selectSpecificClip(p.clipId); } break;
         case 'draw_time': if (idle && state.hasDrawnClip) { vkEnsureStage(); drawPerformanceTime(); } break;
-        case 'start_show': vkEnsureStage(); vkStartProjectionFromHost(true); break;
-        case 'time_plus': if (idle && state.hasDrawnTime) adjustDuration(10); break;
-        case 'time_minus': if (idle && state.hasDrawnTime) adjustDuration(-10); break;
+        case 'start_show': vkEnsureStage(); vkStartShowFromHost(); break;
+        case 'show_cast_board': vkEnsureStage(); showCastIntroOverlay({ autoAdvance: false }); break;
+        case 'skip_cast_intro': skipCastIntroIfActive(); break;
+        case 'time_plus': if (idle && state.hasDrawnClip) adjustDuration(10); break;
+        case 'time_minus': if (idle && state.hasDrawnClip) adjustDuration(-10); break;
         case 'time_mode': if (idle) setTimeMode(p.mode); break;
         case 'preview3s': if (idle && state.hasDrawnClip) triggerThreeSecondPreview(); break;
         case 'tech_test': if (idle) { vkEnsureStage(); startTechnicalTest(); } break;
         case 'pause_toggle': if (live) togglePausePerformance(); break;
         case 'restart': if (live) restartCurrentScene(); break;
-        case 'end_scene': if (live || ['curtain_opening', 'countdown', 'preview3s'].includes(state.phase)) finishPerformance(true); break;
+        case 'end_scene': if (live || ['curtain_opening', 'cast_intro', 'countdown', 'preview3s'].includes(state.phase)) finishPerformance(true); break;
         case 'stop': if (vkIsPerforming() || state.phase === 'ended') finishPerformance(false); break;
         case 'mute_toggle': toggleVideoMute(); break;
         case 'original': if (state.phase === 'ended' || state.originalPreviewMode) playOriginalSnippet(); break;
@@ -3694,7 +4303,8 @@
           saveActorsToLastChronicle();
           break;
         }
-        // obraz
+        // obraz i tryb widoku
+        case 'set_view_mode': if (p.mode === 'full' || p.mode === 'standalone') setTvViewMode(p.mode, false); break;
         case 'filter_next': cycleCinemaFilter(1); break;
         case 'filter_prev': cycleCinemaFilter(-1); break;
         case 'letterbox_toggle': toggleLetterbox(); break;
@@ -3705,6 +4315,8 @@
         case 'slide': if (idle) goToSlide(Number(p.index) || 0); break;
         case 'qr_show': openWifiQrModal(); break;
         case 'qr_hide': closeWifiQrModal(); break;
+        case 'guide_show': openGuestGuideModal(); break;
+        case 'guide_hide': closeGuestGuideModal(); break;
         // podpowiedzi dla aktorów
         case 'topic_toggle': if (idle) { vkEnsureStage(); toggleTopicModule(); } break;
         case 'topic_draw': if (idle) { vkEnsureStage(); if (!state.topicEnabled) toggleTopicModule(); else drawRandomTopic(); } break;
@@ -3717,7 +4329,7 @@
         case 'gong': playEndGong(); break;
         case 'sfx_toggle': toggleSfx(); break;
         case 'toggle_foyer_audio':
-          if (!state.foyerTracks.length) showToast('Brak muzyki poczekalni — dodaj utwory w „Rolki”');
+          if (!state.foyerTracks.length) showToast('Brak muzyki poczekalni — dodaj utwory w „Reżyserce”');
           else toggleFoyerMusic();
           break;
         case 'foyer_next': if (state.foyerTracks.length) { state.foyerEnabled = true; loadFoyerTrack(state.foyerTrackIndex + 1, state.phase === 'idle'); } break;
@@ -3727,7 +4339,7 @@
         case 'show_result': vkShowRoundResult(); break;
         case 'show_push': vkShowPushRanking(); break;
         case 'message': vkAnnounce({ kicker: 'OD REŻYSERA', title: String(p.text || '').slice(0, 120), seconds: Number(p.seconds) || 10 }); break;
-        case 'announce_hide': vkHideAnnounce(); break;
+        case 'announce_hide': vkHideAnnounce(); hideCastIntroOverlay(); break;
         default: console.warn('Nieznana komenda TV:', cmd);
       }
       vkReportStatus(true);
@@ -3744,19 +4356,26 @@
       const ann = document.getElementById('tv-announce');
       const voting = document.getElementById('tv-voting-overlay');
       const banner = document.getElementById('round-end-banner');
+      const castOv = document.getElementById('cast-intro-overlay');
       return {
         phase: state.phase,
         slide: state.currentSlide,
+        viewMode: state.viewMode,
         intermission: Boolean(state.intermission),
         gala: vkGalaOpen(),
         qrOpen: Boolean(qr && !qr.classList.contains('hidden')),
         announce: Boolean(ann && !ann.classList.contains('hidden')),
+        castBoardOpen: Boolean(castOv && !castOv.classList.contains('hidden')),
         votingScreen: Boolean(voting && !voting.classList.contains('hidden')),
         roundEndBanner: Boolean(banner && !banner.classList.contains('hidden')),
         clipsTotal: state.clips.length,
         clipsLeft: state.clips.filter(c => !c.played).length,
         hasDrawnClip: state.hasDrawnClip,
+        selectedClipId: state.selectedClipId || null,
         clipTitle: state.isTestScene ? 'Próba techniczna' : (clip ? clip.title : ''),
+        clipCategory: clip ? (clip.category || '') : '',
+        clipCast: clip ? (clip.cast || '2 os.') : '',
+        clipRoles: clip ? (clip.roles || '') : '',
         clipNumber: clip ? clip.number : null,
         hasDrawnTime: state.hasDrawnTime,
         duration: state.durationSeconds,
@@ -3818,10 +4437,11 @@
         if (box) {
           box.classList.remove('hidden');
           box.innerHTML = state.currentKeywords.map(w =>
-            `<span class="font-mono-studio text-[11px] px-2 py-0.5 bg-[#131117] border border-[rgba(201,162,91,0.4)] text-[#C9A25B] uppercase">${w}</span>`
+            `<span class="font-mono-studio text-[11px] px-2 py-0.5 bg-[#131117] border border-[rgba(201,162,91,0.4)] text-[#C9A25B] uppercase">${escapeHtml(w)}</span>`
           ).join('');
         }
-        if (typeof updatePromptReminderUI === 'function') updatePromptReminderUI();
+        if (typeof updateStagePromptsUI === 'function') updateStagePromptsUI();
+        else if (typeof updatePromptReminderUI === 'function') updatePromptReminderUI();
       }
       vkWifiPost('/api/host/trap_used', { ids: pick.map(p => p.id), used: true });
       if (typeof showToast === 'function') showToast('Wrzucono słowa-pułapki od gości!');
@@ -3870,10 +4490,23 @@
       } catch (e) {}
     }
 
+    let vkCatalogSent = false;
+
     function vkApplyWifiState(s) {
       try {
         vkWifiState = s;
         vkRenderWifi(s.wifi);
+        vkRenderStageCast(s);
+        vkRenderFullPushLive(s);
+
+        if (s.viewMode && (s.viewMode === 'full' || s.viewMode === 'standalone') && s.viewMode !== state.viewMode) {
+          setTvViewMode(s.viewMode, false);
+        }
+
+        if (!vkCatalogSent && state.clips && state.clips.length) {
+          vkCatalogSent = true;
+          vkSyncClipsCatalog();
+        }
 
         const led = document.getElementById('wifi-status-led');
         const cnt = document.getElementById('wifi-guest-count');
@@ -3916,8 +4549,9 @@
         const ps = document.getElementById('tv-push-summary');
         if (ps) {
           const rank = s.pushRanking || [];
+          const slots = s.pushSlots || 2;
           ps.textContent = rank.length
-            ? ('Złośliwe wypchnięcie (top): ' + rank.slice(0, 3).map(x => `${x.name} (${x.votes})`).join(' • '))
+            ? (`Złośliwe wypchnięcie (TOP ${slots}): ` + rank.slice(0, Math.max(3, slots)).map(x => `${x.name} (${x.votes})`).join(' • '))
             : 'Złośliwe wypchnięcie: brak głosów';
         }
 
@@ -3964,25 +4598,41 @@
           }
         }
 
-        // Nowa para wystawiona w Reżyserce: ogłoszenie na TV.
-        if (vkLastPair === null) vkLastPair = s.activePair || '';
-        else if ((s.activePair || '') !== vkLastPair) {
-          vkLastPair = s.activePair || '';
-          if (vkLastPair && !vkIsPerforming() && state.phase !== 'ended') {
-            vkAnnounce({ kicker: 'NA SCENĘ ZAPRASZAMY', title: vkLastPair, sub: 'Przygotujcie się do dubbingu', seconds: 7 });
+        // Nowa para wystawiona w Reżyserce: ogłoszenie na TV (z rolami jeśli przypisane).
+        const castSig = JSON.stringify({ p: s.activePair || '', c: s.activeCast || [] });
+        if (vkLastPair === null) vkLastPair = castSig;
+        else if (castSig !== vkLastPair) {
+          vkLastPair = castSig;
+          if (s.activePair && !vkIsPerforming() && state.phase !== 'ended') {
+            const roleLines = (s.activeCast || []).filter(m => m.role).map(m => `${m.name} → ${m.role}`);
+            vkAnnounce({
+              kicker: 'NA SCENĘ ZAPRASZAMY',
+              title: s.activePair,
+              sub: roleLines.length ? 'Kto kogo gra:' : 'Przygotujcie się do dubbingu',
+              list: roleLines,
+              seconds: 7
+            });
           }
         }
         vkReportStatus();
       } catch (e) {}
     }
 
+    document.addEventListener('keydown', (e) => {
+      if ((e.code === 'Space' || e.key === 'Enter') && (state.phase === 'cast_intro' || state.castIntroManual)) {
+        e.preventDefault();
+        skipCastIntroIfActive();
+      }
+    });
+
     const _origStartShow = window.startShowSequence;
     if (typeof _origStartShow === 'function') {
       window.startShowSequence = async function() {
         const clip = (typeof state !== 'undefined' && state.clips) ? state.clips.find(c => c.id === state.selectedClipId) : null;
         const pair = (vkWifiState && vkWifiState.activePair) ? vkWifiState.activePair : 'Para na scenie';
+        const cast = getEffectiveCastList();
         if (clip && location.protocol !== 'file:') {
-          vkWifiPost('/api/host/add_round', { pair, title: clip.title, roles: clip.cast || '2 os.', phase: 'projection' });
+          vkWifiPost('/api/host/add_round', { pair, cast, title: clip.title, roles: clip.cast || '2 os.', phase: 'projection' });
         } else if (location.protocol !== 'file:') {
           vkWifiPost('/api/host/phase', { phase: 'projection' });
         }

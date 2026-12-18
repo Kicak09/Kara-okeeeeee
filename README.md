@@ -52,8 +52,25 @@ npm run build:win-local  # instalator .exe na Linuksie/macOS, bez Wine (wynik w 
 
 Więcej szczegółów technicznych jest w `HANDOFF_CLAUDE.md`.
 
-## Nowości w 1.1.0
+## Ściągawka dla prowadzącego (30 sekund na start imprezy)
 
-- **Tryby z telefonu hosta zmieniają ekran TV**: Poczekalnia, Projekcja (sama losuje scenę i odpala odliczanie), Głosowanie (tablica głosów na TV) i Antrakt. Zmiany zrobione na komputerze wracają też na telefon.
-- **Pilot TV w Reżyserce**: z telefonu sterujesz wszystkim, co jest na ekranie: losowanie sceny i czasu, start, pauza, restart, koniec sceny, wyciszenie, oryginał, kolejna runda, filtry, kadr, ziarno, pełny ekran, slajdy, QR, temat, słowa-klucze, werbel, fanfary, gong, muzyka w poczekalni, pokazanie wyniku i dowolny komunikat na ekranie. Pilot pokazuje, czy TV jest online i co jest teraz na ekranie.
-- **Prawdziwe dźwięki** werbla, fanfar z oklaskami i gongu, nagrane z instrumentów (biblioteka próbek VSCO-2 CE, domena publiczna CC0).
+1. **QR na TV:** kliknij **QR Wi-Fi**, żeby goście połączyli się z siecią i weszli na swój bilet (wpisują tylko imię).
+2. **Poczekalnia na telefonie gościa:**
+   - na górze wielki złoty przycisk **„Chcę wystąpić następny!”**,
+   - niżej **Wypychanie** z wynikami na żywo i przycisk **Tarcza**, gdy ktoś chce chwilę odpocząć,
+   - w górnych zakładkach **Pułapka** (słowa do wplecenia) i **Cytat** (najlepsze teksty na Antrakt) — przy każdej funkcji jest ikonka **`(i)`**, która w 1 zdaniu tłumaczy zasady.
+3. **Przebieg rundy:** najpierw wylosuj lub wybierz scenę ręcznie (goście zobaczą jej klimat i liczbę osób, a gra poczeka na Twój znak), ustaw skład i role (kto kogo gra), a gdy aktorzy są gotowi, kliknij **▶ Start sceny**.
+4. **Oceny:** po stop-klatce karta ocen (1–5 Złotych Szpul) sama otwiera się na telefonach gości z dokładnie wpisanym składem rundy.
+
+| 1. Poczekalnia (Scena) | 2. Głosowanie po scenie | 3. Pułapka & Cytat |
+| :---: | :---: | :---: |
+| ![Poczekalnia gościa](public/guide/guest-foyer.png) | ![Głosowanie gościa](public/guide/guest-voting.png) | ![Cytat i Pułapka](public/guide/guest-extras.png) |
+
+*(Tę samą ściągawkę masz pod ręką w Reżyserce w zakładce **03 Kronika & QR**, a przyciskiem **Pokaż na TV** możesz wyświetlić podgląd telefonu gości od razu na dużym ekranie.)*
+
+## Nowości w 1.1.0 i 1.2.0
+
+- **Ekran TV:** dużo większy, centralny **Temat sceny** i kontrastowy blok **Słów-kluczy** (na kurtynie i w trakcie projekcji), **plansza „Kto kogo gra”** przed startem sceny oraz dwa tryby widoku w ustawieniach (**Tryb pełny** ukrywający przyciski sterujące na TV oraz **Tryb standalone** do gry bez telefonów).
+- **Telefon gościa:** brak scrollowania w poczekalni (zakładki **Scena / Pułapka / Cytat**), wielki kafelek **„Chcę wystąpić następny!”** na górze, rozwijana lista **Wypychania** z podglądem głosów na żywo, kontekstem wybranej sceny i wyraźnym potwierdzeniem głosu oraz ikonki **`(i)`** zamiast długich opisów.
+- **Panel hosta i flow:** zatrzymanie po losowaniu sceny/czasu (czeka na ręczny **▶ Start sceny**), ręczny wybór konkretnego klipu, interaktywny kreator obsady i ról (z wypychania TOP N, kolejki chętnych i listy wszystkich gości), ujednolicone ocenianie oraz 30-sekundowa ściągawka z podglądem ekranu gości.
+- **Pilot TV i dźwięki:** pełne sterowanie TV z telefonu prowadzącego oraz prawdziwe dźwięki werbla, fanfar z oklaskami i gongu (VSCO-2 CE, CC0).

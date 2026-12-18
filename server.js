@@ -20,7 +20,10 @@ function createDefaultState() {
     pin: "3535",
     selectedIp: "",
     phase: "foyer", // foyer | projection | voting | antrakt | gala
+    viewMode: "standalone", // standalone | full
     activePair: "",
+    activeCast: [], // [{ name, role }]
+    scenePreview: null, // { clipId, number, title, category, cast, castCount, roles, duration }
     currentRoundId: null,
     rounds: [],
     galaVotes: {},
@@ -136,9 +139,12 @@ function startServer(options = {}) {
 
   let STATE = loadState();
   if (!Array.isArray(STATE.tvCmdQueue)) STATE.tvCmdQueue = [];
-  // Stan ekranu TV raportowany co sekundę przez sam TV; tylko w pamięci, nie na dysku.
+  if (!Array.isArray(STATE.activeCast)) STATE.activeCast = [];
+  if (!["standalone", "full"].includes(STATE.viewMode)) STATE.viewMode = "standalone";
+  // Stan ekranu TV oraz katalog klipów raportowane przez TV; tylko w pamięci, nie na dysku.
   let TV_STATUS = null;
   let TV_STATUS_AT = 0;
+  let CLIPS_CATALOG = [];
   STATE.wifi = normalizeWifi(STATE.wifi);
   let detectedSsid = "";
   detectCurrentSsid().then((ssid) => {
@@ -147,6 +153,78 @@ function startServer(options = {}) {
   });
   if (!ALL_IPS.includes(STATE.selectedIp)) {
     STATE.selectedIp = ALL_IPS[0];
+  }
+
+  function parseCastCount(castStr, fallback = 2) {
+    const m = String(castStr || "").match(/\d+/);
+    const n = m ? parseInt(m[0], 10) : fallback;
+    return Math.max(1, Math.min(8, Number.isFinite(n) ? n : fallback));
+  }
+
+  function normalizeCast(castInput, pairFallback = "") {
+    let cast = [];
+    if (Array.isArray(castInput) && castInput.length) {
+      cast = castInput
+        .map((item) => {
+          if (typeof item === "string") {
+            return { name: item.trim().slice(0, 36), role: "" };
+          }
+          if (item && typeof item === "object") {
+            return {
+              name: String(item.name || "").trim().slice(0, 36),
+              role: String(item.role || "").trim().slice(0, 48)
+            };
+          }
+          return null;
+        })
+        .filter((x) => x && x.name)
+        .slice(0, 8);
+    }
+    const cleanPair = String(pairFallback || "").trim().slice(0, 120);
+    if (!cast.length && cleanPair) {
+      const parts = cleanPair.split(/\s*(?:&|\+|,)\s*/).map((s) => s.trim()).filter(Boolean);
+      cast = parts.slice(0, 8).map((name) => ({ name: name.slice(0, 36), role: "" }));
+    }
+    const pair = cast.length ? cast.map((c) => c.name).join(" & ").slice(0, 120) : cleanPair;
+    return { cast, pair };
+  }
+
+  function normalizeScenePreview(src) {
+    if (!src || typeof src !== "object" || src.clear) return null;
+    const title = String(src.title || "").trim().slice(0, 80);
+    const category = String(src.category || "").trim().slice(0, 40);
+    const castLabel = String(src.cast || "2 os.").trim().slice(0, 20) || "2 os.";
+    const castCount = Math.max(1, Math.min(8, Number(src.castCount) || parseCastCount(castLabel, 2)));
+    const roles = Array.isArray(src.roles)
+      ? src.roles.map((r) => String(r || "").trim().slice(0, 48)).filter(Boolean).slice(0, 8)
+      : String(src.roles || "")
+          .split(",")
+          .map((r) => r.trim().slice(0, 48))
+          .filter(Boolean)
+          .slice(0, 8);
+    if (!title && !category) return null;
+    return {
+      clipId: src.clipId ? String(src.clipId).slice(0, 64) : null,
+      number: src.number ? Number(src.number) : null,
+      title,
+      category,
+      cast: castLabel,
+      castCount,
+      roles,
+      duration: src.duration ? Number(src.duration) : null
+    };
+  }
+
+  function extractPushVote(raw) {
+    if (!raw) return { target: "", ts: 0 };
+    if (typeof raw === "string") return { target: raw.trim(), ts: 0 };
+    if (typeof raw === "object") {
+      return {
+        target: String(raw.target || "").trim(),
+        ts: Number(raw.ts) || 0
+      };
+    }
+    return { target: "", ts: 0 };
   }
 
   function getActiveIp() {
@@ -212,6 +290,57 @@ function startServer(options = {}) {
     return { ok: true, wait: "0" };
   }
 
+  function computePushData() {
+    const shielded = new Set(STATE.shieldedGuests || []);
+    const shieldedNames = new Set();
+    const canonicalNames = new Map();
+    for (const [gid, g] of Object.entries(STATE.guests || {})) {
+      const n = String((g && g.name) || "").trim().replace(/\s+/g, " ");
+      if (!n) continue;
+      const low = n.toLowerCase();
+      if (!canonicalNames.has(low)) canonicalNames.set(low, n);
+      if (shielded.has(gid)) shieldedNames.add(low);
+    }
+
+    const pushMap = new Map(); // lower -> { name, votes, lastTs }
+    let validVoteCount = 0;
+    for (const raw of Object.values(STATE.pushVotes || {})) {
+      const { target, ts } = extractPushVote(raw);
+      const clean = target.replace(/\s+/g, " ").trim();
+      if (!clean) continue;
+      const low = clean.toLowerCase();
+      if (shieldedNames.has(low)) continue;
+      validVoteCount++;
+      const displayName = canonicalNames.get(low) || clean;
+      const prev = pushMap.get(low);
+      if (prev) {
+        prev.votes += 1;
+        prev.lastTs = Math.max(prev.lastTs, ts);
+      } else {
+        pushMap.set(low, { name: displayName, votes: 1, lastTs: ts });
+      }
+    }
+
+    const pushRanking = Array.from(pushMap.values())
+      .sort((a, b) => b.votes - a.votes || a.lastTs - b.lastTs || a.name.localeCompare(b.name, "pl"))
+      .map(({ name, votes }) => ({ name, votes }));
+
+    const pushSlots = STATE.scenePreview && STATE.scenePreview.castCount
+      ? Math.max(1, Math.min(8, Number(STATE.scenePreview.castCount)))
+      : 2;
+    const pushWinners = pushRanking.slice(0, pushSlots);
+
+    return {
+      shielded,
+      shieldedNames,
+      canonicalNames,
+      pushVoteCount: validVoteCount,
+      pushRanking,
+      pushSlots,
+      pushWinners
+    };
+  }
+
   function computeSummary(includeHostExtras = false) {
     const activeIp = getActiveIp();
     const roundsOut = (STATE.rounds || []).map((r) => {
@@ -229,6 +358,7 @@ function startServer(options = {}) {
         id: r.id,
         num: r.num,
         pair: r.pair,
+        cast: Array.isArray(r.cast) ? r.cast : [],
         title: r.title,
         roles: r.roles || "2 os.",
         voteCount: starsList.length,
@@ -249,21 +379,42 @@ function startServer(options = {}) {
     const curRound = roundsOut.find((r) => r.id === STATE.currentRoundId) || null;
     const flags = { ...DEFAULT_FLAGS, ...(STATE.featureFlags || {}) };
 
-    const pushCounts = {};
-    for (const target of Object.values(STATE.pushVotes || {})) {
-      const t = String(target || "").trim();
-      if (t) pushCounts[t] = (pushCounts[t] || 0) + 1;
-    }
-    const pushRanking = Object.entries(pushCounts)
-      .sort((a, b) => b[1] - a[1] || a[0].toLowerCase().localeCompare(b[0].toLowerCase()))
-      .map(([name, votes]) => ({ name, votes }));
+    const { shielded, shieldedNames, pushVoteCount, pushRanking, pushSlots, pushWinners } = computePushData();
+    const pushByLower = new Map(pushRanking.map((x) => [x.name.toLowerCase(), x.votes]));
+    const volunteerIds = new Set((STATE.volunteers || []).map((v) => v.guestId));
 
-    const shielded = new Set(STATE.shieldedGuests || []);
     const guestNamesSet = new Set();
+    const allGuestsByLow = new Map();
     for (const [gid, g] of Object.entries(STATE.guests || {})) {
-      const n = String((g && g.name) || "").trim();
-      if (n && !shielded.has(gid)) guestNamesSet.add(n);
+      const n = String((g && g.name) || "").trim().replace(/\s+/g, " ");
+      if (!n) continue;
+      const low = n.toLowerCase();
+      const isShielded = shielded.has(gid);
+      if (!isShielded) guestNamesSet.add(n);
+      const prev = allGuestsByLow.get(low);
+      const lastSeen = Number(g && g.lastSeen) || 0;
+      if (!prev) {
+        allGuestsByLow.set(low, {
+          guestId: gid,
+          name: n,
+          shielded: isShielded,
+          isVolunteer: volunteerIds.has(gid),
+          pushVotes: pushByLower.get(low) || 0,
+          _lastSeen: lastSeen
+        });
+      } else {
+        if (lastSeen >= prev._lastSeen) {
+          prev.guestId = gid;
+          prev.name = n;
+          prev._lastSeen = lastSeen;
+        }
+        prev.shielded = prev.shielded || isShielded;
+        prev.isVolunteer = prev.isVolunteer || volunteerIds.has(gid);
+      }
     }
+    const allGuests = Array.from(allGuestsByLow.values())
+      .map(({ _lastSeen, ...rest }) => rest)
+      .sort((a, b) => a.name.localeCompare(b.name, "pl"));
     const guestNames = Array.from(guestNamesSet).sort((a, b) => a.localeCompare(b, "pl"));
 
     return {
@@ -274,7 +425,10 @@ function startServer(options = {}) {
       hostUrl: `http://${activeIp}:${boundPort}/host`,
       guestUrl: `http://${activeIp}:${boundPort}/g`,
       phase: STATE.phase,
+      viewMode: STATE.viewMode || "standalone",
       activePair: STATE.activePair || "",
+      activeCast: Array.isArray(STATE.activeCast) ? STATE.activeCast : [],
+      scenePreview: STATE.scenePreview || null,
       currentRoundId: STATE.currentRoundId,
       currentRoundVoteCount: curRound ? curRound.voteCount : 0,
       rounds: roundsOut,
@@ -288,6 +442,7 @@ function startServer(options = {}) {
       volunteers: STATE.volunteers || [],
       guestCount: Object.keys(STATE.guests || {}).length,
       guestNames,
+      shieldedNames: Array.from(shieldedNames),
       featureFlags: flags,
       wifi: {
         ssid: STATE.wifi.ssid,
@@ -297,12 +452,16 @@ function startServer(options = {}) {
         detectedSsid,
         ...(includeHostExtras ? { password: STATE.wifi.password } : {})
       },
-      pushVoteCount: Object.keys(STATE.pushVotes || {}).length,
+      pushVoteCount,
       pushRanking,
+      pushSlots,
+      pushWinners,
       tvCmdSeq: STATE.tvCmdSeq || 0,
       lastTvCmd: STATE.lastTvCmd || null,
       ...(includeHostExtras
         ? {
+            allGuests,
+            clipsCatalog: CLIPS_CATALOG,
             tvCmds: STATE.tvCmdQueue || [],
             tvStatus: TV_STATUS,
             tvOnline: Boolean(TV_STATUS) && Date.now() - TV_STATUS_AT < 8000
@@ -346,7 +505,7 @@ function startServer(options = {}) {
       data.myVotes = myVotes;
       data.myGala = (STATE.galaVotes || {})[guestId] || {};
       data.isVolunteer = (STATE.volunteers || []).some((v) => v.guestId === guestId);
-      data.myPushVote = (STATE.pushVotes || {})[guestId] || "";
+      data.myPushVote = extractPushVote((STATE.pushVotes || {})[guestId]).target;
       data.myShielded = (STATE.shieldedGuests || []).includes(guestId);
     }
     return data;
@@ -450,7 +609,7 @@ function startServer(options = {}) {
     if (req.method === "GET") {
       if (p === "/" || p === "/tv" || p === "/tv.html") return sendFile(res, "tv.html");
       if (p === "/host" || p === "/host.html") return sendFile(res, "host.html");
-      if (p.startsWith("/g") || p === "/guest" || p === "/guest.html") return sendFile(res, "guest.html");
+      if (p === "/g" || p === "/g/" || p === "/guest" || p === "/guest.html") return sendFile(res, "guest.html");
 
       if (p === "/qr.svg") {
         const activeIp = getActiveIp();
@@ -588,11 +747,92 @@ function startServer(options = {}) {
           return sendJson(res, { ok: true, state: computeSummary(true) });
         }
 
+        if (p === "/api/host/view_mode") {
+          const mode = body.mode;
+          if (mode === "full" || mode === "standalone") {
+            STATE.viewMode = mode;
+            saveState();
+          }
+          return sendJson(res, { ok: true, state: computeSummary(true) });
+        }
+
+        if (p === "/api/host/scene_preview") {
+          STATE.scenePreview = normalizeScenePreview(body);
+          saveState();
+          return sendJson(res, { ok: true, state: computeSummary(true) });
+        }
+
+        if (p === "/api/host/clips_catalog") {
+          const list = Array.isArray(body.clips) ? body.clips : [];
+          CLIPS_CATALOG = list.slice(0, 200).map((c, idx) => ({
+            id: String((c && c.id) || `clip_${idx + 1}`).slice(0, 64),
+            number: Number(c && c.number) || idx + 1,
+            title: String((c && c.title) || `Rolka #${idx + 1}`).trim().slice(0, 80),
+            cast: String((c && c.cast) || "2 os.").trim().slice(0, 20),
+            category: String((c && c.category) || "").trim().slice(0, 40),
+            roles: Array.isArray(c && c.roles)
+              ? c.roles.map((r) => String(r || "").trim().slice(0, 48)).filter(Boolean).slice(0, 8)
+              : String((c && c.roles) || "")
+                  .split(",")
+                  .map((r) => r.trim().slice(0, 48))
+                  .filter(Boolean)
+                  .slice(0, 8),
+            startSec: Math.max(0, Number(c && c.startSec) || 0),
+            durationSec: Math.max(0, Number(c && c.durationSec) || 0),
+            played: Boolean(c && c.played)
+          }));
+          scheduleBroadcast(true);
+          return sendJson(res, { ok: true });
+        }
+
         if (p === "/api/host/stage_pair") {
-          STATE.activePair = String(body.pair || "").trim().slice(0, 80);
+          const { cast, pair } = normalizeCast(body.cast, body.pair);
+          STATE.activeCast = cast;
+          STATE.activePair = pair;
           const clearIds = Array.isArray(body.clearVolunteerIds) ? body.clearVolunteerIds : [];
           if (clearIds.length) {
             STATE.volunteers = (STATE.volunteers || []).filter((v) => !clearIds.includes(v.guestId));
+          }
+          if (body.clearPushVotes) {
+            STATE.pushVotes = {};
+          }
+          // Ujednolicenie oceniania: zmiana składu w trakcie projekcji lub głosowania
+          // od razu aktualizuje bieżącą rundę na telefonach gości.
+          const shouldSyncRound = Boolean(body.syncCurrentRound) || STATE.phase === "projection" || STATE.phase === "voting";
+          if (shouldSyncRound && STATE.currentRoundId && pair) {
+            const cur = (STATE.rounds || []).find((r) => r.id === STATE.currentRoundId);
+            if (cur) {
+              cur.pair = pair;
+              cur.cast = cast;
+            }
+          }
+          saveState();
+          return sendJson(res, { ok: true, state: computeSummary(true) });
+        }
+
+        if (p === "/api/host/push_apply") {
+          const { pushRanking, pushSlots } = computePushData();
+          const slots = Math.max(1, Math.min(8, Number(body.slots) || pushSlots || 2));
+          const winners = pushRanking.slice(0, slots);
+          if (!winners.length) {
+            return sendJson(res, { ok: false, error: "Brak głosów na wypchnięcie" }, 400);
+          }
+          const sceneRoles = (STATE.scenePreview && Array.isArray(STATE.scenePreview.roles)) ? STATE.scenePreview.roles : [];
+          const cast = winners.map((w, i) => ({
+            name: w.name,
+            role: sceneRoles[i] || `Postać ${i + 1}`
+          }));
+          STATE.activeCast = cast;
+          STATE.activePair = cast.map((c) => c.name).join(" & ").slice(0, 120);
+          if (body.clearVotes !== false) {
+            STATE.pushVotes = {};
+          }
+          if ((STATE.phase === "projection" || STATE.phase === "voting") && STATE.currentRoundId) {
+            const cur = (STATE.rounds || []).find((r) => r.id === STATE.currentRoundId);
+            if (cur) {
+              cur.pair = STATE.activePair;
+              cur.cast = cast;
+            }
           }
           saveState();
           return sendJson(res, { ok: true, state: computeSummary(true) });
@@ -600,20 +840,27 @@ function startServer(options = {}) {
 
         if (p === "/api/host/add_round") {
           const num = (STATE.rounds || []).length + 1;
-          const pair = String(body.pair || "").trim() || STATE.activePair || `Para #${num}`;
+          const incoming = normalizeCast(
+            Array.isArray(body.cast) && body.cast.length ? body.cast : STATE.activeCast,
+            String(body.pair || "").trim() || STATE.activePair || `Para #${num}`
+          );
+          const pair = incoming.pair || `Para #${num}`;
+          const cast = incoming.cast;
           const title = String(body.title || "").trim() || "Scena niespodzianka";
           const roles = String(body.roles || "2 os.").trim() || "2 os.";
           const rid = `r${num}_${Date.now()}`;
           STATE.rounds.push({
             id: rid,
             num,
-            pair: pair.slice(0, 80),
+            pair: pair.slice(0, 120),
+            cast,
             title: title.slice(0, 80),
             roles: roles.slice(0, 20),
             votes: {}
           });
           STATE.currentRoundId = rid;
-          STATE.activePair = pair.slice(0, 80);
+          STATE.activePair = pair.slice(0, 120);
+          STATE.activeCast = cast;
           if (["foyer", "projection", "voting", "antrakt", "gala"].includes(body.phase)) {
             STATE.phase = body.phase;
           }
@@ -627,6 +874,9 @@ function startServer(options = {}) {
           if (target) {
             STATE.currentRoundId = rid;
             STATE.activePair = target.pair;
+            STATE.activeCast = Array.isArray(target.cast) && target.cast.length
+              ? target.cast
+              : normalizeCast([], target.pair).cast;
             saveState();
           }
           return sendJson(res, { ok: true, state: computeSummary(true) });
@@ -688,7 +938,7 @@ function startServer(options = {}) {
 
         if (p === "/api/host/tv_status") {
           const raw = JSON.stringify(body || {});
-          if (raw.length < 20000) {
+          if (raw.length < 40000) {
             TV_STATUS = body;
             TV_STATUS_AT = Date.now();
             scheduleBroadcast(true);
@@ -732,10 +982,12 @@ function startServer(options = {}) {
           const keepIp = STATE.selectedIp || ALL_IPS[0];
           const keepWifi = STATE.wifi;
           const keepSeq = STATE.tvCmdSeq || 0;
+          const keepViewMode = STATE.viewMode || "standalone";
           STATE = createDefaultState();
           STATE.pin = keepPin;
           STATE.selectedIp = keepIp;
           STATE.wifi = normalizeWifi(keepWifi);
+          STATE.viewMode = keepViewMode;
           // Numeracja komend TV musi rosnąć dalej, inaczej TV ignorowałby nowe komendy.
           STATE.tvCmdSeq = keepSeq;
           saveState();
@@ -810,12 +1062,33 @@ function startServer(options = {}) {
       }
 
       if (p === "/api/guest/push") {
-        const target = String(body.target || "").trim().slice(0, 40);
-        if (!gid || !target) return sendJson(res, { ok: false, error: "Wybierz lub wpisz imię" }, 400);
+        if (!gid) return sendJson(res, { ok: false, error: "Brak ID gościa" }, 400);
         STATE.guests[gid] = { name: gname, lastSeen: Math.floor(Date.now() / 1000) };
-        STATE.pushVotes[gid] = target;
+        if (body.clear) {
+          delete STATE.pushVotes[gid];
+          saveState();
+          const pd = computePushData();
+          return sendJson(res, { ok: true, myPushVote: "", pushRanking: pd.pushRanking, pushVoteCount: pd.pushVoteCount, pushSlots: pd.pushSlots, pushWinners: pd.pushWinners });
+        }
+        const rawTarget = String(body.target || "").replace(/\s+/g, " ").trim().slice(0, 40);
+        if (!rawTarget) return sendJson(res, { ok: false, error: "Wybierz lub wpisz imię" }, 400);
+        const { shieldedNames, canonicalNames } = computePushData();
+        const low = rawTarget.toLowerCase();
+        if (shieldedNames.has(low)) {
+          return sendJson(res, { ok: false, error: `${canonicalNames.get(low) || rawTarget} ma Tarczę i odpoczywa w tej rundzie.` }, 400);
+        }
+        const canonical = canonicalNames.get(low) || rawTarget;
+        STATE.pushVotes[gid] = { target: canonical, ts: Date.now() };
         saveState();
-        return sendJson(res, { ok: true, myPushVote: target });
+        const pd = computePushData();
+        return sendJson(res, {
+          ok: true,
+          myPushVote: canonical,
+          pushRanking: pd.pushRanking,
+          pushVoteCount: pd.pushVoteCount,
+          pushSlots: pd.pushSlots,
+          pushWinners: pd.pushWinners
+        });
       }
 
       if (p === "/api/guest/shield") {

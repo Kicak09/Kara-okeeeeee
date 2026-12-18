@@ -34,6 +34,7 @@
   body {
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--bg-void);
     background-image:
       radial-gradient(ellipse 80% 40% at 50% 0%, rgba(138, 18, 36, 0.22) 0%, transparent 65%),
@@ -41,115 +42,156 @@
     color: var(--ink-paper);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    padding: 14px 14px 44px;
+    padding: 10px 12px 24px;
   }
 
   .wrap { max-width: 460px; margin: 0 auto; }
   .hidden { display: none !important; }
 
-  .vf { position: relative; }
-  .vf::before, .vf::after {
-    content: ""; position: absolute; width: 10px; height: 10px; pointer-events: none;
-    border-color: rgba(201, 162, 91, 0.55); border-style: solid;
-  }
-  .vf::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
-  .vf::after { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
-
-  /* 35mm Cinema Ticket Header */
-  .ticket-stub {
+  /* Kompaktowy nagłówek biletu (mieści całość na jednym ekranie bez scrollowania) */
+  .ticket-bar {
     position: relative;
     background: linear-gradient(180deg, #191520 0%, #120F16 100%);
     border: 1px solid var(--brass-muted);
     border-radius: 2px;
-    padding: 16px 18px 14px;
-    margin-bottom: 14px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
-    overflow: hidden;
-  }
-  .ticket-stub::before, .ticket-stub::after {
-    content: "";
-    position: absolute;
-    top: 48px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--bg-void);
-    border: 1px solid var(--brass-muted);
-  }
-  .ticket-stub::before { left: -8px; }
-  .ticket-stub::after { right: -8px; }
-
-  .stub-top {
+    padding: 10px 14px;
+    margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 10px;
-    border-bottom: 1px dashed rgba(201, 162, 91, 0.3);
-    margin-bottom: 12px;
+    gap: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   }
+  .ticket-left { min-width: 0; }
   .kicker {
     font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.22em;
+    font-size: 9px;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--brass);
     font-weight: 600;
   }
+  .guest-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .ticket-name {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1;
+    margin: 0;
+    color: var(--ink-paper);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--ink-stone);
+    font-size: 10px;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-decoration: underline;
+    padding: 0;
+    width: auto;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .link-btn:hover { color: var(--brass); }
+
   .phase-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
     font-size: 10px;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--ink-paper);
-    background: rgba(10, 9, 12, 0.8);
+    background: rgba(10, 9, 12, 0.85);
     border: 1px solid var(--hairline);
-    padding: 3px 8px;
+    padding: 5px 9px;
     border-radius: 2px;
+    flex-shrink: 0;
   }
   .led { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .led.proj { background: var(--velvet-bright); box-shadow: 0 0 8px var(--velvet-bright); }
 
-  .ticket-title {
-    font-family: var(--font-serif);
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.02;
-    margin: 0;
-    color: var(--ink-paper);
-    letter-spacing: -0.01em;
+  /* Zakładki nawigacji gościa */
+  .tabs-nav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
   }
-  .ticket-sub {
-    font-size: 12px;
+  .tab-btn {
+    padding: 9px 6px;
+    border-radius: 2px;
+    background: var(--bg-panel);
+    border: 1px solid var(--hairline);
     color: var(--ink-stone);
-    margin-top: 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .link-btn {
-    background: none;
-    border: none;
-    color: var(--brass);
-    font-size: 10px;
     font-family: var(--font-mono);
-    text-transform: uppercase;
+    font-size: 10px;
+    font-weight: 600;
     letter-spacing: 0.12em;
-    text-decoration: underline;
-    padding: 0;
-    width: auto;
+    text-transform: uppercase;
     cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .tab-btn.active {
+    background: rgba(201, 162, 91, 0.18);
+    border-color: var(--brass);
+    color: var(--brass);
+    font-weight: 700;
   }
 
+  /* Pasek kontekstu wylosowanej sceny przed wypychaniem */
+  .scene-context {
+    background: linear-gradient(90deg, rgba(201, 162, 91, 0.16) 0%, rgba(27, 24, 34, 0.95) 100%);
+    border: 1px solid var(--brass-muted);
+    border-radius: 2px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .scene-context-main { min-width: 0; }
+  .scene-context-meta {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--brass);
+    font-weight: 600;
+  }
+  .scene-context-title {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink-paper);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Karty i przyciski */
   .card {
+    position: relative;
     background: var(--bg-panel);
     border: 1px solid var(--hairline);
     border-radius: 2px;
-    padding: 18px;
-    margin-bottom: 12px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
   }
   .card.featured {
     border-color: var(--brass-muted);
@@ -158,25 +200,121 @@
   .card-h {
     font-family: var(--font-mono);
     font-size: 10px;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--brass);
-    margin: 0 0 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(243, 239, 230, 0.08);
+    margin: 0 0 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
   }
+  .card-h-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Ikona (i) pomocy */
+  .info-btn {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(201, 162, 91, 0.45);
+    background: rgba(10, 9, 12, 0.75);
+    color: var(--brass);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .info-btn:hover { background: rgba(201, 162, 91, 0.2); }
+
+  /* Główny kafelek: Chcę wystąpić następny */
+  .hero-vol-wrap {
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .hero-vol-btn {
+    width: 100%;
+    min-height: 68px;
+    padding: 14px 44px 14px 16px;
+    border-radius: 2px;
+    border: 2px solid var(--brass);
+    background: linear-gradient(135deg, rgba(201, 162, 91, 0.22) 0%, rgba(27, 24, 34, 0.96) 100%);
+    color: var(--ink-paper);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s, border-color 0.15s;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  }
+  .hero-vol-btn:active { transform: scale(0.985); }
+  .hero-vol-btn.on {
+    background: var(--brass);
+    color: var(--bg-void);
+    border-color: var(--brass-hover);
+  }
+  .hero-vol-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 2px;
+    background: rgba(10, 9, 12, 0.55);
+    color: var(--brass);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .hero-vol-btn.on .hero-vol-icon {
+    background: rgba(10, 9, 12, 0.2);
+    color: var(--bg-void);
+  }
+  .hero-vol-title {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    display: block;
+    line-height: 1.15;
+  }
+  .hero-vol-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.8;
+    display: block;
+    margin-top: 3px;
+  }
+  .hero-info-pos {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+  }
+
   .serif-h {
     font-family: var(--font-serif);
     font-size: 26px;
     font-weight: 600;
-    line-height: 1.12;
+    line-height: 1.1;
     margin: 0 0 4px;
     color: var(--ink-paper);
   }
-  .muted { color: var(--ink-stone); font-size: 13px; line-height: 1.5; margin: 0; }
+  .muted { color: var(--ink-stone); font-size: 12px; line-height: 1.45; margin: 0; }
 
   input {
     width: 100%;
@@ -184,10 +322,10 @@
     border: 1px solid rgba(243, 239, 230, 0.18);
     color: var(--ink-paper);
     border-radius: 2px;
-    padding: 11px 13px;
+    padding: 10px 12px;
     font-size: 14px;
     font-family: var(--font-sans);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     transition: border-color 0.15s;
   }
   input:focus { outline: none; border-color: var(--brass); }
@@ -195,7 +333,7 @@
 
   button {
     width: 100%;
-    padding: 12px 14px;
+    padding: 11px 13px;
     border-radius: 2px;
     border: 1px solid rgba(243, 239, 230, 0.16);
     background: var(--bg-elevated);
@@ -203,7 +341,7 @@
     font-family: var(--font-mono);
     font-weight: 600;
     font-size: 11px;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, transform 0.08s;
@@ -220,45 +358,197 @@
     background: var(--velvet-mid);
     color: var(--ink-paper);
     border-color: var(--velvet-bright);
+    font-weight: 700;
   }
   button.subtle {
-    background: transparent;
+    background: rgba(10, 9, 12, 0.5);
     border-color: var(--hairline);
     color: var(--ink-stone);
     font-size: 10px;
-    padding: 9px 12px;
+    padding: 9px 11px;
   }
-  button.subtle.primary {
-    background: rgba(201, 162, 91, 0.18);
+  button.subtle.on {
+    background: rgba(201, 162, 91, 0.16);
     border-color: var(--brass);
     color: var(--brass);
   }
 
+  /* Wypychanie: ranking na żywo */
+  .push-live-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .push-bar-row {
+    background: var(--bg-void);
+    border: 1px solid rgba(243, 239, 230, 0.08);
+    border-radius: 2px;
+    padding: 7px 10px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .push-bar-row.winner {
+    border-color: rgba(201, 162, 91, 0.55);
+    background: rgba(201, 162, 91, 0.08);
+  }
+  .push-bar-row.mine {
+    border-color: var(--ok);
+    box-shadow: inset 2px 0 0 var(--ok);
+  }
+  .push-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+  .push-bar-name {
+    font-weight: 600;
+    color: var(--ink-paper);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .push-rank-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    background: var(--bg-elevated);
+    color: var(--ink-stone);
+  }
+  .push-bar-row.winner .push-rank-tag {
+    background: var(--brass);
+    color: var(--bg-void);
+    font-weight: 700;
+  }
+  .push-bar-votes {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--brass);
+    flex-shrink: 0;
+  }
+  .push-track {
+    height: 4px;
+    background: rgba(243, 239, 230, 0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .push-fill {
+    height: 100%;
+    background: var(--ink-dim);
+    transition: width 0.35s ease;
+  }
+  .push-bar-row.winner .push-fill { background: var(--brass); }
+
+  .my-push-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+    background: rgba(93, 211, 158, 0.12);
+    border: 1px solid rgba(93, 211, 158, 0.45);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ok);
+  }
+
+  .drawer-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--bg-elevated);
+    border: 1px solid rgba(201, 162, 91, 0.35);
+    color: var(--ink-paper);
+    font-size: 11px;
+  }
+  .push-drawer {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(243, 239, 230, 0.12);
+  }
+
+  .stamps-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stamp-btn {
+    width: auto;
+    padding: 7px 11px;
+    border-radius: 2px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    background: var(--bg-void);
+    border: 1px solid rgba(243, 239, 230, 0.15);
+    color: var(--ink-stone);
+  }
+  .stamp-btn.on {
+    background: var(--velvet-mid);
+    border-color: var(--velvet-bright);
+    color: var(--ink-paper);
+  }
+  .stamp-btn.picked {
+    background: rgba(201, 162, 91, 0.2);
+    border-color: var(--brass);
+    color: var(--brass);
+  }
+
+  .shield-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  /* Ekran projekcji */
   .proj-screen {
     text-align: center;
-    padding: 56px 24px;
+    padding: 44px 20px;
     border: 1px solid var(--brass-muted);
     border-radius: 2px;
     background:
       radial-gradient(ellipse 70% 60% at 50% 20%, rgba(138, 18, 36, 0.25) 0%, transparent 70%),
       var(--bg-panel);
   }
-  .reel-icon {
-    width: 44px;
-    height: 44px;
-    margin: 0 auto 14px;
-    color: var(--brass);
-    opacity: 0.9;
+  .reel-icon { width: 42px; height: 42px; margin: 0 auto 12px; color: var(--brass); opacity: 0.9; }
+
+  /* Ocena rundy: role i szpule */
+  .cast-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0 8px;
   }
+  .cast-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    background: rgba(201, 162, 91, 0.14);
+    border: 1px solid rgba(201, 162, 91, 0.45);
+    color: var(--ink-paper);
+  }
+  .cast-pill strong { color: var(--brass); }
 
   .reels-row {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 6px;
-    margin: 14px 0 12px;
+    margin: 12px 0 10px;
   }
   .reel-btn {
-    padding: 11px 0 9px;
+    padding: 10px 0 8px;
     background: var(--bg-void);
     border: 1px solid rgba(243, 239, 230, 0.14);
     color: var(--ink-dim);
@@ -271,45 +561,21 @@
     letter-spacing: 0;
   }
   .reel-btn.on {
-    background: rgba(201, 162, 91, 0.16);
+    background: rgba(201, 162, 91, 0.18);
     border-color: var(--brass);
     color: var(--brass);
   }
 
-  .stamps-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-  .stamp-btn {
-    width: auto;
-    padding: 7px 11px;
-    border-radius: 2px;
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    background: var(--bg-void);
-    border: 1px solid rgba(243, 239, 230, 0.14);
-    color: var(--ink-stone);
-  }
-  .stamp-btn.on {
-    background: var(--velvet-mid);
-    border-color: var(--velvet-bright);
-    color: var(--ink-paper);
-  }
-
+  /* Gala */
   .gala-cat {
-    margin-bottom: 16px;
-    padding-bottom: 14px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
     border-bottom: 1px dashed rgba(201, 162, 91, 0.25);
   }
   .gala-cat:last-of-type { border-bottom: none; padding-bottom: 4px; }
   .gala-cat-title {
     font-family: var(--font-serif);
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 600;
     color: var(--brass);
     margin: 0 0 8px;
@@ -329,10 +595,7 @@
     letter-spacing: 0;
     font-family: var(--font-sans);
   }
-  .gala-tile.on {
-    background: rgba(201, 162, 91, 0.14);
-    border-color: var(--brass);
-  }
+  .gala-tile.on { background: rgba(201, 162, 91, 0.14); border-color: var(--brass); }
   .gala-tile .pair-name { font-weight: 600; font-size: 14px; color: var(--ink-paper); }
   .gala-tile .pair-sub { font-size: 11px; color: var(--ink-stone); margin-top: 2px; }
   .gala-tile .check {
@@ -341,126 +604,296 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 12px; flex-shrink: 0; color: transparent;
   }
-  .gala-tile.on .check {
-    background: var(--brass); border-color: var(--brass); color: var(--bg-void); font-weight: 800;
+  .gala-tile.on .check { background: var(--brass); border-color: var(--brass); color: var(--bg-void); font-weight: 800; }
+
+  .quote-item {
+    padding: 8px 10px;
+    border-left: 2px solid var(--brass);
+    background: var(--bg-void);
+    margin-bottom: 6px;
+    border-radius: 2px;
   }
+  .quote-txt { font-family: var(--font-serif); font-style: italic; font-size: 17px; color: var(--ink-paper); line-height: 1.25; }
+  .quote-meta { font-family: var(--font-mono); font-size: 9px; color: var(--ink-stone); margin-top: 3px; text-transform: uppercase; }
 
   .msg {
     font-family: var(--font-mono);
     font-size: 11px;
     text-align: center;
-    margin-top: 8px;
+    margin-top: 7px;
     min-height: 15px;
     color: var(--ok);
   }
   .msg.err { color: var(--err); }
   .row-inline { display: flex; gap: 6px; }
   .row-inline input { margin-bottom: 0; }
-  .row-inline button { width: auto; padding: 0 16px; flex-shrink: 0; }
+  .row-inline button { width: auto; padding: 0 15px; flex-shrink: 0; }
+
+  /* Toast potwierdzenia (natychmiastowy feedback) */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 92vw;
+    background: #17231e;
+    border: 1px solid var(--ok);
+    color: var(--ink-paper);
+    padding: 10px 16px;
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: center;
+    z-index: 95;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+  }
+  .toast.err { background: #2a1418; border-color: var(--err); }
+
+  /* Modal pomocy (i) */
+  .info-modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(10, 9, 12, 0.85);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .info-modal {
+    width: 100%;
+    max-width: 380px;
+    background: var(--bg-panel);
+    border: 1px solid var(--brass);
+    border-radius: 2px;
+    padding: 18px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+  }
+  .info-modal h3 {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    margin: 4px 0 8px;
+    color: var(--ink-paper);
+  }
+  .info-modal p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-stone);
+    margin: 0 0 14px;
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="ticket-stub">
-    <div class="stub-top">
-      <span class="kicker">Bilet do Sali 35mm</span>
-      <span class="phase-pill"><span class="led" id="phaseLed"></span><span id="phaseBadge">POCZEKALNIA</span></span>
+  <!-- Kompaktowy nagłówek biletu -->
+  <div class="ticket-bar">
+    <div class="ticket-left">
+      <div class="kicker">Bilet 35mm</div>
+      <div class="guest-row">
+        <h1 class="ticket-name" id="headerTitle">Video Karaoke</h1>
+        <button class="link-btn hidden" id="changeNameBtn" onclick="editName()">Zmień</button>
+      </div>
     </div>
-    <h1 class="ticket-title" id="headerTitle">Video Karaoke</h1>
-    <div class="ticket-sub">
-      <span id="guestLabel">Dubbing na żywo &bull; Głos publiczności</span>
-      <button class="link-btn hidden" id="changeNameBtn" onclick="editName()">Zmień imię</button>
-    </div>
+    <span class="phase-pill"><span class="led" id="phaseLed"></span><span id="phaseBadge">POCZEKALNIA</span></span>
   </div>
 
-  <div id="nameScreen" class="card featured vf hidden">
-    <div class="card-h"><span>Wejście na salę</span><span>KROK 01/01</span></div>
+  <!-- Ekran podania imienia -->
+  <div id="nameScreen" class="card featured hidden">
+    <div class="card-h"><span>Wejście na salę</span><span>KROK 1/1</span></div>
     <p class="serif-h">Jak masz na imię?</p>
-    <p class="muted" style="margin-bottom:14px">Bez konta i haseł — imię posłuży tylko do kolejki chętnych i podpisania Twoich cytatów.</p>
+    <p class="muted" style="margin-bottom:12px">Bez konta i haseł — imię posłuży tylko do kolejki i cytatów.</p>
     <input id="nameInput" placeholder="np. Kasia" maxlength="30" onkeydown="if(event.key==='Enter')saveName()">
-    <button class="primary" onclick="saveName()">Odbierz bilet i wejdź</button>
+    <button class="primary" onclick="saveName()">Wejdź na salę</button>
   </div>
 
+  <!-- Główny widok gościa -->
   <div id="mainApp" class="hidden">
-    <div id="phaseProjection" class="proj-screen vf hidden">
+    <!-- Blokada podczas projekcji -->
+    <div id="phaseProjection" class="proj-screen hidden">
       <svg class="reel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
         <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/>
         <circle cx="12" cy="6.5" r="1.2" fill="currentColor"/><circle cx="12" cy="17.5" r="1.2" fill="currentColor"/>
         <circle cx="6.5" cy="12" r="1.2" fill="currentColor"/><circle cx="17.5" cy="12" r="1.2" fill="currentColor"/>
       </svg>
       <div class="kicker">Cisza na sali</div>
-      <p class="serif-h" style="margin-top:8px;font-size:32px">Trwa projekcja 35mm</p>
-      <p class="muted" style="margin-top:8px">Oczy na ekran — karta ocen otworzy się automatycznie w momencie stop-klatki.</p>
+      <p class="serif-h" style="margin-top:6px;font-size:30px">Trwa projekcja 35mm</p>
+      <p id="projActivePair" class="muted" style="margin-top:6px;color:var(--brass);font-weight:600"></p>
+      <p class="muted" style="margin-top:6px">Oczy na ekran — karta ocen otworzy się automatycznie po stop-klatce.</p>
     </div>
 
-    <div id="phaseVoting" class="card featured vf hidden">
-      <div class="card-h"><span>Recenzja po scenie</span><span id="voteProgress"></span></div>
-      <div id="votingHasRound">
-        <p class="serif-h" id="voteRoundPair"></p>
-        <p class="muted" id="voteRoundTitle"></p>
-
-        <div class="reels-row" id="reelsRow"></div>
-        <div class="stamps-row" id="stampsRow"></div>
-
-        <button class="primary" onclick="sendVote()">Zapisz ocenę (Złote Szpule)</button>
-        <div class="msg" id="voteMsg"></div>
+    <!-- Gala finałowa -->
+    <div id="phaseGala" class="card featured hidden">
+      <div class="card-h">
+        <span>Gala Złotych Szpul</span>
+        <span class="card-h-right">
+          <span>FINAŁ</span>
+          <button type="button" class="info-btn" onclick="showInfo('gala')" aria-label="Informacje">i</button>
+        </span>
       </div>
-      <div id="votingNoRound" class="hidden">
-        <p class="muted">Czekamy, aż pierwsza para pojawi się na ekranie — zaraz otworzy się karta ocen.</p>
-      </div>
-    </div>
-
-    <div id="phaseGala" class="card featured vf hidden">
-      <div class="card-h"><span>Gala Złotych Szpul</span><span>FINAŁ</span></div>
-      <p class="muted" style="margin-bottom:14px">Wybierz swoich faworytów w 3 kategoriach. Wyniki pojawią się na żywo na ekranie TV.</p>
       <div id="galaNoRounds" class="hidden muted">Brak rozegranych rund do głosowania.</div>
       <div id="galaCategories"></div>
       <button class="primary" id="galaSubmitBtn" onclick="sendGala()">Oddaj głos finałowy</button>
       <div class="msg" id="galaMsg"></div>
     </div>
 
-    <div id="phaseFoyer" class="card hidden">
-      <div class="card-h"><span id="foyerKicker">Poczekalnia</span><span>SALA OTWARTA</span></div>
-      <p class="serif-h" id="foyerHeadline">Przerwa między scenami</p>
-      <p class="muted">Rozgość się — kolejna scena już za chwilę.</p>
-    </div>
+    <!-- Tryb aktywny: zakładki (Scena / Pułapka / Cytat) — bez scrollowania w poczekalni -->
+    <div id="activeArea">
+      <div class="tabs-nav" id="guestTabsNav">
+        <button type="button" class="tab-btn active" id="gtab-scene" onclick="switchGuestTab('scene')">Scena</button>
+        <button type="button" class="tab-btn" id="gtab-trap" onclick="switchGuestTab('trap')">Pułapka</button>
+        <button type="button" class="tab-btn" id="gtab-quote" onclick="switchGuestTab('quote')">Cytat</button>
+      </div>
 
-    <div id="extrasBox">
-      <div class="card" id="cardPush">
-        <div class="card-h"><span>Złośliwe wypchnięcie</span><span>NOMINACJA</span></div>
-        <p class="muted" style="margin-bottom:10px">Zagłosuj, kogo publiczność ma wypchnąć na scenę w następnej rundzie.</p>
-        <div id="pushGuestsRow" class="stamps-row"></div>
-        <div class="row-inline">
-          <input id="pushInput" placeholder="Albo wpisz imię (np. Tomek)..." maxlength="36">
-          <button class="crimson" onclick="sendPushVote()">Wypchnij</button>
+      <!-- ZAKŁADKA 1: SCENA (Ocena po scenie LUB Kolejka + Wypychanie na jednym ekranie) -->
+      <div id="gpane-scene">
+        <!-- Karta oceniania (widoczna w fazie voting) -->
+        <div id="phaseVoting" class="card featured hidden">
+          <div class="card-h">
+            <span>Oceń scenę</span>
+            <span class="card-h-right">
+              <span id="voteProgress"></span>
+              <button type="button" class="info-btn" onclick="showInfo('voting')" aria-label="Informacje">i</button>
+            </span>
+          </div>
+          <div id="votingHasRound">
+            <p class="serif-h" id="voteRoundPair"></p>
+            <div class="cast-pills hidden" id="voteRoundCast"></div>
+            <p class="muted" id="voteRoundTitle"></p>
+
+            <div class="reels-row" id="reelsRow"></div>
+            <div class="stamps-row" id="stampsRow"></div>
+
+            <button class="primary" id="voteSubmitBtn" onclick="sendVote()">Zapisz ocenę</button>
+            <div class="msg" id="voteMsg"></div>
+          </div>
+          <div id="votingNoRound" class="hidden">
+            <p class="muted">Czekamy na pierwszą scenę — karta ocen otworzy się za chwilę.</p>
+          </div>
         </div>
-        <div class="msg" id="pushMsg"></div>
-        <button type="button" id="shieldBtn" class="subtle" style="margin-top:8px" onclick="toggleShield()">Tarcza: odpoczywam w tej rundzie</button>
-      </div>
 
-      <div class="card" id="cardVolunteer">
-        <div class="card-h"><span>Scena czeka</span><span>KOLEJKA</span></div>
-        <button id="volBtn" onclick="toggleVolunteer()">Chcę wystąpić następny!</button>
-      </div>
-
-      <div class="card" id="cardTrap">
-        <div class="card-h"><span>Słowo-pułapka do dialogu</span><span>WYZWANIE</span></div>
-        <p class="muted" style="margin-bottom:10px">Podrzuć dziwne słowo — prowadzący może je wrzucić kolejnej parze na ekran.</p>
-        <div class="row-inline">
-          <input id="trapInput" placeholder="np. paragon, hydraulik, Watykan..." maxlength="50">
-          <button class="primary" onclick="sendTrap()">Wyślij</button>
+        <!-- Kontekst wylosowanej sceny (widoczny przed wypychaniem!) -->
+        <div id="sceneContextBox" class="scene-context hidden">
+          <div class="scene-context-main">
+            <div class="scene-context-meta" id="sceneContextMeta">NASTĘPNA SCENA</div>
+            <div class="scene-context-title" id="sceneContextTitle"></div>
+          </div>
+          <button type="button" class="info-btn" onclick="showInfo('context')" aria-label="Informacje">i</button>
         </div>
-        <div class="msg" id="trapMsg"></div>
+
+        <!-- 1. GŁÓWNY KAFELEK: CHCĘ WYSTĄPIĆ NASTĘPNY -->
+        <div class="hero-vol-wrap" id="cardVolunteer">
+          <button type="button" id="volBtn" class="hero-vol-btn" onclick="toggleVolunteer()">
+            <span class="hero-vol-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+              </svg>
+            </span>
+            <span>
+              <span class="hero-vol-title" id="volTitle">Chcę wystąpić następny!</span>
+              <span class="hero-vol-sub" id="volSub">Zgłoś się do kolejki na scenę</span>
+            </span>
+          </button>
+          <button type="button" class="info-btn hero-info-pos" onclick="event.stopPropagation();showInfo('volunteer')" aria-label="Informacje">i</button>
+        </div>
+
+        <!-- 2. WYPYCHANIE (PODGLĄD NA ŻYWO + ROZWIJANA LISTA UCZESTNIKÓW) -->
+        <div class="card" id="cardPush">
+          <div class="card-h">
+            <span id="pushCardTitle">Wypychanie na scenę</span>
+            <span class="card-h-right">
+              <span id="pushVoteTotal" style="color:var(--ink-stone)">0 gł.</span>
+              <button type="button" class="info-btn" onclick="showInfo('push')" aria-label="Informacje">i</button>
+            </span>
+          </div>
+
+          <!-- Potwierdzenie mojego głosu -->
+          <div id="myPushBanner" class="my-push-banner hidden">
+            <span id="myPushBannerText">✓ Twój głos: —</span>
+            <button type="button" class="link-btn" style="color:var(--ink-paper)" onclick="clearPushVote()">Cofnij</button>
+          </div>
+
+          <!-- Podgląd głosowania na żywo -->
+          <div id="pushLiveList" class="push-live-list"></div>
+
+          <!-- Przycisk rozwijający listę uczestników -->
+          <button type="button" class="drawer-toggle" id="pushDrawerToggle" onclick="togglePushDrawer()">
+            <span id="pushDrawerLabel">Wybierz kogo wypchnąć</span>
+            <span id="pushDrawerArrow">▾</span>
+          </button>
+
+          <!-- Rozwijana sekcja: klik w imię -> Wypchnij -->
+          <div id="pushDrawer" class="push-drawer hidden">
+            <div id="pushGuestsRow" class="stamps-row"></div>
+            <div id="pushConfirmWrap" class="hidden" style="margin-bottom:8px">
+              <button type="button" class="crimson" id="pushConfirmBtn" onclick="confirmSelectedPush()">Wypchnij</button>
+            </div>
+            <div class="row-inline">
+              <input id="pushInput" placeholder="Inne imię (spoza listy)..." maxlength="36" onkeydown="if(event.key==='Enter')sendCustomPushVote()">
+              <button type="button" class="crimson" onclick="sendCustomPushVote()">Wypchnij</button>
+            </div>
+          </div>
+
+          <!-- Tarcza (kompaktowy 1-liniowy przełącznik + ikonka i) -->
+          <div class="shield-row">
+            <button type="button" id="shieldBtn" class="subtle" style="flex:1" onclick="toggleShield()">Tarcza: odpoczywam</button>
+            <button type="button" class="info-btn" onclick="showInfo('shield')" aria-label="Informacje">i</button>
+          </div>
+        </div>
+
+        <!-- Minimalna plansza gdy wszystkie karty poczekalni są wyłączone -->
+        <div id="foyerFallback" class="card hidden" style="text-align:center;padding:24px 16px">
+          <div class="kicker" id="foyerKicker">Poczekalnia</div>
+          <p class="serif-h" id="foyerHeadline" style="margin-top:4px">Kolejna scena za chwilę</p>
+        </div>
       </div>
 
-      <div class="card" id="cardQuote">
-        <div class="card-h"><span>Złoty Cytat Wieczoru</span><span>PRASA FILMOWA</span></div>
-        <p class="muted" style="margin-bottom:10px">Padł genialny tekst w dubbingu? Zapisz go — najśmieszniejsze wyświetlą się podczas Antraktu.</p>
-        <input id="quoteInput" placeholder="np. Oddawaj mój mikser, hrabio!" maxlength="160">
-        <button onclick="sendQuote()">Zapisz cytat</button>
-        <div class="msg" id="quoteMsg"></div>
+      <!-- ZAKŁADKA 2: PUŁAPKA DIALOGU -->
+      <div id="gpane-trap" class="hidden">
+        <div class="card featured" id="cardTrap">
+          <div class="card-h">
+            <span>Pułapka dialogu</span>
+            <button type="button" class="info-btn" onclick="showInfo('trap')" aria-label="Informacje">i</button>
+          </div>
+          <div class="row-inline">
+            <input id="trapInput" placeholder="Wpisz słowo (np. paragon, hydraulik)..." maxlength="50" onkeydown="if(event.key==='Enter')sendTrap()">
+            <button type="button" class="primary" onclick="sendTrap()">Wyślij</button>
+          </div>
+          <div class="msg" id="trapMsg"></div>
+        </div>
+      </div>
+
+      <!-- ZAKŁADKA 3: ZŁOTY CYTAT WIECZORU -->
+      <div id="gpane-quote" class="hidden">
+        <div class="card featured" id="cardQuote">
+          <div class="card-h">
+            <span>Złoty cytat wieczoru</span>
+            <button type="button" class="info-btn" onclick="showInfo('quote')" aria-label="Informacje">i</button>
+          </div>
+          <input id="quoteInput" placeholder="Wpisz cytat z dubbingu..." maxlength="160" onkeydown="if(event.key==='Enter')sendQuote()">
+          <button type="button" class="primary" onclick="sendQuote()">Zapisz cytat</button>
+          <div class="msg" id="quoteMsg"></div>
+          <div id="approvedQuotesPreview" style="margin-top:12px"></div>
+        </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Toast potwierdzenia -->
+<div id="guestToast" class="toast hidden"></div>
+
+<!-- Okienko pomocy (i) -->
+<div id="infoModalBg" class="info-modal-bg hidden" onclick="if(event.target===this)closeInfo()">
+  <div class="info-modal">
+    <div class="kicker">Jak to działa?</div>
+    <h3 id="infoModalTitle"></h3>
+    <p id="infoModalBody"></p>
+    <button type="button" class="primary" onclick="closeInfo()">Rozumiem</button>
   </div>
 </div>
 
@@ -471,6 +904,40 @@ const GALA_CATS = [
   { key: 'absurd', title: 'Największy Absurd' },
   { key: 'punchline', title: 'Złota Puenta' }
 ];
+const INFO_TEXTS = {
+  volunteer: {
+    title: 'Chcę wystąpić następny',
+    body: 'Kliknij ten przycisk, jeśli masz ochotę wejść przed ekran w najbliższej rundzie. Twoje imię pojawi się u prowadzącego w kolejce chętnych. Możesz się w każdej chwili wycofać ponownym kliknięciem.'
+  },
+  push: {
+    title: 'Wypychanie na scenę',
+    body: 'Zagłosuj, kogo publiczność chce zobaczyć na scenie! Na górze widzisz wyniki na żywo — osoby z największą liczbą głosów (TOP 2 lub więcej dla scen wieloosobowych) mają największą szansę wejść do kolejnej rundy.'
+  },
+  shield: {
+    title: 'Tarcza ochronna',
+    body: 'Potrzebujesz chwili przerwy? Włącz Tarczę — Twoje imię zniknie z listy do wypychania i nikt nie będzie mógł na Ciebie zagłosować, dopóki jej nie wyłączysz.'
+  },
+  context: {
+    title: 'Podgląd następnej sceny',
+    body: 'Prowadzący wybrał już następną scenę! Sprawdź jej klimat i liczbę osób, zanim wypchniesz znajomych — dopasuj obsadę pod gatunek filmu.'
+  },
+  trap: {
+    title: 'Pułapka dialogu',
+    body: 'Podrzuć dowolne dziwne słowo (np. „paragon”, „hydraulik”, „Watykan”). Prowadzący może je wyświetlić na dużym ekranie — aktorzy będą musieli wpleść je w swój improwizowany dialog!'
+  },
+  quote: {
+    title: 'Złoty cytat wieczoru',
+    body: 'Ktoś właśnie powiedział genialny tekst podczas dubbingu? Zapisz go tutaj! Najlepsze cytaty wyświetlą się na dużym ekranie podczas Antraktu.'
+  },
+  voting: {
+    title: 'Ocena sceny',
+    body: 'Przyznaj występującym od 1 do 5 Złotych Szpul i opcjonalnie dodaj stempel wyróżnienia. Ocena trafia od razu na tablicę wyników.'
+  },
+  gala: {
+    title: 'Gala Złotych Szpul',
+    body: 'Wielki finał wieczoru! Wybierz najlepsze sceny w trzech kategoriach — wyniki zostaną uroczyście odsłonięte na ekranie TV.'
+  }
+};
 
 let guestId = localStorage.getItem('vk_guest_id') || ('g_' + Math.random().toString(36).slice(2, 10));
 localStorage.setItem('vk_guest_id', guestId);
@@ -480,11 +947,15 @@ let guestName = (params.get('imie') || localStorage.getItem('vk_guest_name') || 
 if (params.get('imie')) localStorage.setItem('vk_guest_name', guestName);
 
 let currentState = null;
+let activeGuestTab = 'scene';
+let pushDrawerOpen = false;
+let selectedPushTarget = '';
 let selStars = 5;
 let selStamp = '';
 let lastRoundId = null;
 let galaSel = { bestPair: '', absurd: '', punchline: '' };
 let galaRestored = false;
+
 const live = createLiveSync(
   () => '/api/events?guestId=' + encodeURIComponent(guestId),
   (s) => { currentState = s; render(s); },
@@ -493,6 +964,62 @@ const live = createLiveSync(
 
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function showGuestToast(msg, isErr = false) {
+  const el = document.getElementById('guestToast');
+  el.textContent = msg;
+  el.classList.toggle('err', !!isErr);
+  el.classList.remove('hidden');
+  clearTimeout(showGuestToast._t);
+  showGuestToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function showInfo(key) {
+  const item = INFO_TEXTS[key];
+  if (!item) return;
+  document.getElementById('infoModalTitle').textContent = item.title;
+  document.getElementById('infoModalBody').textContent = item.body;
+  document.getElementById('infoModalBg').classList.remove('hidden');
+}
+function closeInfo() {
+  document.getElementById('infoModalBg').classList.add('hidden');
+}
+
+function switchGuestTab(tab) {
+  activeGuestTab = tab;
+  ['scene', 'trap', 'quote'].forEach(t => {
+    document.getElementById('gtab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('gpane-' + t).classList.toggle('hidden', t !== tab);
+  });
+}
+
+function togglePushDrawer(forceState) {
+  pushDrawerOpen = typeof forceState === 'boolean' ? forceState : !pushDrawerOpen;
+  document.getElementById('pushDrawer').classList.toggle('hidden', !pushDrawerOpen);
+  document.getElementById('pushDrawerArrow').textContent = pushDrawerOpen ? '▴' : '▾';
+}
+
+function pickPushCandidate(name) {
+  selectedPushTarget = (selectedPushTarget === name) ? '' : name;
+  renderPushCandidateSelection();
+}
+
+function renderPushCandidateSelection() {
+  const wrap = document.getElementById('pushConfirmWrap');
+  const btn = document.getElementById('pushConfirmBtn');
+  if (selectedPushTarget) {
+    wrap.classList.remove('hidden');
+    btn.textContent = 'Wypchnij: ' + selectedPushTarget;
+    if (pushDrawerOpen && wrap.scrollIntoView) {
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  } else {
+    wrap.classList.add('hidden');
+  }
+  document.querySelectorAll('#pushGuestsRow .stamp-btn').forEach(b => {
+    b.classList.toggle('picked', b.dataset.name === selectedPushTarget);
+  });
 }
 
 function init() {
@@ -510,6 +1037,8 @@ function enterRoom() {
   document.getElementById('mainApp').classList.remove('hidden');
   document.getElementById('changeNameBtn').classList.remove('hidden');
   document.getElementById('headerTitle').textContent = guestName;
+  const initTab = params.get('tab');
+  if (initTab === 'trap' || initTab === 'quote' || initTab === 'scene') switchGuestTab(initTab);
   post('/api/guest/join', { guestId, guestName }).catch(() => {});
   live.start();
 }
@@ -586,8 +1115,6 @@ async function fetchState() {
   } catch (e) {}
 }
 
-// Natychmiastowa synchronizacja przez SSE (/api/events); polling tylko jako zapas,
-// gdy połączenie na żywo zniknie (np. telefon wybudzony z uśpienia).
 function createLiveSync(getUrl, onState, poll) {
   let es = null;
   let lastSeen = 0;
@@ -643,88 +1170,181 @@ async function post(url, body) {
   return { status: r.status, data };
 }
 
+function renderPushLive(s) {
+  const listEl = document.getElementById('pushLiveList');
+  const slots = s.pushSlots || 2;
+  const rank = s.pushRanking || [];
+  document.getElementById('pushCardTitle').textContent = `Wypychanie (TOP ${slots})`;
+  document.getElementById('pushVoteTotal').textContent = `${s.pushVoteCount || 0} gł.`;
+
+  const banner = document.getElementById('myPushBanner');
+  if (s.myPushVote) {
+    banner.classList.remove('hidden');
+    document.getElementById('myPushBannerText').textContent = '✓ Twój głos: ' + s.myPushVote;
+    document.getElementById('pushDrawerLabel').textContent = 'Zmień osobę do wypchnięcia';
+  } else {
+    banner.classList.add('hidden');
+    document.getElementById('pushDrawerLabel').textContent = 'Wybierz kogo wypchnąć';
+  }
+
+  if (!rank.length) {
+    listEl.innerHTML = `<div class="muted" style="text-align:center;padding:8px 4px">Brak głosów — kliknij poniżej, żeby wypchnąć pierwszą osobę!</div>`;
+    return;
+  }
+  const maxVotes = Math.max(1, rank[0].votes);
+  const myLow = (s.myPushVote || '').toLowerCase();
+  listEl.innerHTML = rank.slice(0, Math.max(4, slots + 1)).map((item, idx) => {
+    const isWinner = idx < slots;
+    const isMine = myLow && item.name.toLowerCase() === myLow;
+    const pct = Math.max(10, Math.round((item.votes / maxVotes) * 100));
+    return `
+      <div class="push-bar-row ${isWinner ? 'winner' : ''} ${isMine ? 'mine' : ''}">
+        <div class="push-bar-top">
+          <span class="push-bar-name">
+            <span class="push-rank-tag">${isWinner ? ('#' + (idx + 1) + ' SCENA') : ('#' + (idx + 1))}</span>
+            <span>${esc(item.name)}${isMine ? ' ✓' : ''}</span>
+          </span>
+          <span class="push-bar-votes">${item.votes} gł.</span>
+        </div>
+        <div class="push-track"><div class="push-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
 function render(s) {
   const badgeMap = {
     foyer: 'POCZEKALNIA',
     projection: 'PROJEKCJA',
     voting: 'GŁOSOWANIE',
     antrakt: 'ANTRAKT',
-    gala: 'GALA FINAŁOWA'
+    gala: 'GALA'
   };
   document.getElementById('phaseBadge').textContent = badgeMap[s.phase] || 'SALA 35MM';
 
   const ff = s.featureFlags || { roundVoting:true, pushVoting:true, volunteers:true, trapWords:true, quotes:true, gala:true, lockDuringProjection:true };
   const isLocked = (s.phase === 'projection' && ff.lockDuringProjection !== false);
+  const isGala = (!isLocked && s.phase === 'gala' && ff.gala);
 
   document.getElementById('phaseLed').classList.toggle('proj', isLocked);
   document.getElementById('phaseProjection').classList.toggle('hidden', !isLocked);
-  document.getElementById('phaseVoting').classList.toggle('hidden', isLocked || s.phase !== 'voting' || !ff.roundVoting);
-  document.getElementById('phaseGala').classList.toggle('hidden', isLocked || s.phase !== 'gala' || !ff.gala);
-  document.getElementById('phaseFoyer').classList.toggle('hidden', isLocked || (s.phase !== 'foyer' && s.phase !== 'antrakt' && !(s.phase === 'voting' && !ff.roundVoting) && !(s.phase === 'gala' && !ff.gala)));
+  if (isLocked) {
+    document.getElementById('projActivePair').textContent = s.activePair ? ('Na scenie: ' + s.activePair) : '';
+  }
+  document.getElementById('phaseGala').classList.toggle('hidden', !isGala);
+  document.getElementById('activeArea').classList.toggle('hidden', isLocked || isGala);
 
-  document.getElementById('extrasBox').classList.toggle('hidden', isLocked);
-  document.getElementById('cardPush').classList.toggle('hidden', !ff.pushVoting);
-  document.getElementById('cardVolunteer').classList.toggle('hidden', !ff.volunteers);
-  document.getElementById('cardTrap').classList.toggle('hidden', !ff.trapWords);
-  document.getElementById('cardQuote').classList.toggle('hidden', !ff.quotes);
+  // Widoczność zakładek według ustawień hosta
+  document.getElementById('gtab-trap').classList.toggle('hidden', !ff.trapWords);
+  document.getElementById('gtab-quote').classList.toggle('hidden', !ff.quotes);
+  if ((activeGuestTab === 'trap' && !ff.trapWords) || (activeGuestTab === 'quote' && !ff.quotes)) {
+    switchGuestTab('scene');
+  }
+  const visibleExtraTabs = (ff.trapWords ? 1 : 0) + (ff.quotes ? 1 : 0);
+  document.getElementById('guestTabsNav').classList.toggle('hidden', visibleExtraTabs === 0);
 
-  const pg = document.getElementById('pushGuestsRow');
-  if (pg && ff.pushVoting) {
+  // W fazie głosowania automatycznie przełącz na zakładkę Scena, żeby karta ocen była od razu na wierzchu
+  const showVoting = !isLocked && s.phase === 'voting' && ff.roundVoting;
+  document.getElementById('phaseVoting').classList.toggle('hidden', !showVoting);
+  if (showVoting && activeGuestTab !== 'scene' && s.currentRoundId !== lastRoundId) {
+    switchGuestTab('scene');
+  }
+
+  // Kontekst wylosowanej sceny (pokazywany przed wypychaniem)
+  const ctxBox = document.getElementById('sceneContextBox');
+  const sp = s.scenePreview;
+  if (sp && !showVoting) {
+    ctxBox.classList.remove('hidden');
+    const meta = ['NASTĘPNA SCENA'];
+    if (sp.category) meta.push(sp.category);
+    if (sp.cast) meta.push(sp.cast);
+    document.getElementById('sceneContextMeta').textContent = meta.join(' • ');
+    document.getElementById('sceneContextTitle').textContent = sp.title || sp.category || 'Scena wylosowana';
+  } else {
+    ctxBox.classList.add('hidden');
+  }
+
+  // Kolejka chętnych i wypychanie
+  const showVol = Boolean(ff.volunteers) && !showVoting;
+  const showPush = Boolean(ff.pushVoting) && !showVoting;
+  document.getElementById('cardVolunteer').classList.toggle('hidden', !showVol);
+  document.getElementById('cardPush').classList.toggle('hidden', !showPush);
+
+  const anySceneCard = showVoting || showVol || showPush;
+  document.getElementById('foyerFallback').classList.toggle('hidden', anySceneCard);
+  if (s.phase === 'antrakt') {
+    document.getElementById('foyerKicker').textContent = 'Antrakt';
+    document.getElementById('foyerHeadline').textContent = 'Chwila przerwy';
+  } else {
+    document.getElementById('foyerKicker').textContent = 'Poczekalnia';
+    document.getElementById('foyerHeadline').textContent = 'Kolejna scena za chwilę';
+  }
+
+  // Hero przycisk "Chcę wystąpić następny"
+  const vb = document.getElementById('volBtn');
+  const volCount = (s.volunteers || []).length;
+  vb.classList.toggle('on', Boolean(s.isVolunteer));
+  if (s.isVolunteer) {
+    document.getElementById('volTitle').textContent = '✓ Jesteś w kolejce!';
+    document.getElementById('volSub').textContent = `Dotknij, aby się wycofać • w kolejce: ${volCount}`;
+  } else {
+    document.getElementById('volTitle').textContent = 'Chcę wystąpić następny!';
+    document.getElementById('volSub').textContent = volCount ? `W kolejce czeka już: ${volCount} os.` : 'Zgłoś się na scenę jednym kliknięciem';
+  }
+
+  // Wypychanie na żywo + lista uczestników
+  if (ff.pushVoting) {
+    renderPushLive(s);
+    const pg = document.getElementById('pushGuestsRow');
     const names = (s.guestNames || []).filter(Boolean);
-    pg.innerHTML = names.map(n => {
-      const on = s.myPushVote === n;
-      return `<button type="button" class="stamp-btn ${on ? 'on' : ''}" onclick="quickPush('${esc(n).replace(/'/g, "\\'")}')">${esc(n)}</button>`;
-    }).join('');
-    document.getElementById('pushMsg').textContent = s.myPushVote
-      ? ('✓ Twój głos na wypchnięcie: ' + s.myPushVote)
-      : '';
+    pg.innerHTML = names.length
+      ? names.map(n => {
+          const isMine = s.myPushVote && s.myPushVote.toLowerCase() === n.toLowerCase();
+          const isPicked = selectedPushTarget === n;
+          return `<button type="button" class="stamp-btn ${isMine ? 'on' : ''} ${isPicked ? 'picked' : ''}" data-name="${esc(n)}" onclick="pickPushCandidate('${esc(n).replace(/'/g, "\\'")}')">${esc(n)}${isMine ? ' ✓' : ''}</button>`;
+        }).join('')
+      : '<span class="muted">Brak innych uczestników bez tarczy — wpisz imię poniżej.</span>';
+    renderPushCandidateSelection();
+
     const sb = document.getElementById('shieldBtn');
-    if (sb) {
-      if (s.myShielded) {
-        sb.textContent = '✓ Tarcza aktywna (nie mogą Cię wypchnąć)';
-        sb.classList.add('primary');
-      } else {
-        sb.textContent = 'Tarcza: odpoczywam w tej rundzie';
-        sb.classList.remove('primary');
-      }
+    if (s.myShielded) {
+      sb.textContent = '✓ Tarcza aktywna (odpoczywasz)';
+      sb.classList.add('on');
+    } else {
+      sb.textContent = 'Tarcza: odpoczywam w tej rundzie';
+      sb.classList.remove('on');
     }
   }
 
-  const activeHints = [];
-  if (ff.pushVoting) activeHints.push('wypchnąć kogoś na scenę');
-  if (ff.volunteers) activeHints.push('zgłosić się do kolejki');
-  if (ff.trapWords) activeHints.push('podrzucić słowo-pułapkę');
-  if (ff.quotes) activeHints.push('zapisać cytat wieczoru');
-  const foyerP = document.querySelector('#phaseFoyer p.muted');
-  if (foyerP) {
-    foyerP.textContent = activeHints.length
-      ? ('Możesz teraz: ' + activeHints.join(', ') + '.')
-      : 'Rozgość się — kolejna scena już za chwilę.';
-  }
-  if (s.phase === 'antrakt') {
-    document.getElementById('foyerKicker').textContent = 'Antrakt • Przerwa';
-    document.getElementById('foyerHeadline').textContent = 'Chwila oddechu';
-  } else {
-    document.getElementById('foyerKicker').textContent = 'Poczekalnia';
-    document.getElementById('foyerHeadline').textContent = 'Przygotowujemy kolejną scenę';
-  }
-
+  // Ocena rundy (ujednolicona ze składem hosta)
   const cur = (s.rounds || []).find(r => r.id === s.currentRoundId);
-  if (s.phase === 'voting') {
+  if (showVoting) {
     if (cur) {
       document.getElementById('votingHasRound').classList.remove('hidden');
       document.getElementById('votingNoRound').classList.add('hidden');
       document.getElementById('voteRoundPair').textContent = `#${cur.num} — ${cur.pair}`;
+      const castBox = document.getElementById('voteRoundCast');
+      const cast = Array.isArray(cur.cast) ? cur.cast : [];
+      if (cast.some(c => c.role)) {
+        castBox.classList.remove('hidden');
+        castBox.innerHTML = cast.map(c =>
+          `<span class="cast-pill"><strong>${esc(c.name)}</strong>${c.role ? ' → ' + esc(c.role) : ''}</span>`
+        ).join('');
+      } else {
+        castBox.classList.add('hidden');
+      }
       document.getElementById('voteRoundTitle').textContent = cur.title;
-      document.getElementById('voteProgress').textContent = `GŁOSY: ${cur.voteCount}/${Math.max(s.guestCount, cur.voteCount)}`;
+      document.getElementById('voteProgress').textContent = `${cur.voteCount}/${Math.max(s.guestCount, cur.voteCount)}`;
+      const mySavedVote = (s.myVotes || {})[cur.id];
+      const voteBtn = document.getElementById('voteSubmitBtn');
+      if (voteBtn) voteBtn.textContent = mySavedVote ? '✓ Zmień ocenę' : 'Zapisz ocenę';
       if (cur.id !== lastRoundId) {
         lastRoundId = cur.id;
-        const mv = (s.myVotes || {})[cur.id];
-        selStars = mv ? mv.stars : 5;
-        selStamp = mv ? (mv.stamp || '') : '';
+        selStars = mySavedVote ? mySavedVote.stars : 5;
+        selStamp = mySavedVote ? (mySavedVote.stamp || '') : '';
         renderReels();
         renderStamps();
-        document.getElementById('voteMsg').textContent = mv ? 'Twoja ocena jest zapisana (możesz ją zmienić).' : '';
+        document.getElementById('voteMsg').textContent = mySavedVote ? 'Twoja ocena jest zapisana (możesz ją zmienić).' : '';
         document.getElementById('voteMsg').className = 'msg';
       }
     } else {
@@ -733,7 +1353,20 @@ function render(s) {
     }
   }
 
-  if (s.phase === 'gala') {
+  // Podgląd zatwierdzonych cytatów w zakładce Cytat
+  const qPrev = document.getElementById('approvedQuotesPreview');
+  const approved = s.approvedQuotes || [];
+  qPrev.innerHTML = approved.length
+    ? `<div class="kicker" style="margin-bottom:6px">Zatwierdzone cytaty wieczoru</div>` +
+      approved.slice(0, 5).map(q => `
+        <div class="quote-item">
+          <div class="quote-txt">„${esc(q.text)}”</div>
+          <div class="quote-meta">${esc(q.roundLabel || 'Ze sceny')} • ${esc(q.author)}</div>
+        </div>
+      `).join('')
+    : '';
+
+  if (isGala) {
     if (!galaRestored && s.myGala && (s.myGala.bestPair || s.myGala.absurd || s.myGala.punchline)) {
       galaSel = {
         bestPair: s.myGala.bestPair || '',
@@ -744,15 +1377,6 @@ function render(s) {
       document.getElementById('galaMsg').textContent = 'Twój głos finałowy jest zapisany (możesz go zmienić).';
     }
     renderGalaTiles(s.rounds || []);
-  }
-
-  const vb = document.getElementById('volBtn');
-  if (s.isVolunteer) {
-    vb.textContent = '✓ Jesteś w kolejce (dotknij, aby wycofać)';
-    vb.classList.add('primary');
-  } else {
-    vb.textContent = 'Chcę wystąpić następny!';
-    vb.classList.remove('primary');
   }
 }
 
@@ -767,7 +1391,10 @@ async function sendVote() {
   const el = document.getElementById('voteMsg');
   if (res.data.ok) {
     el.className = 'msg';
-    el.textContent = '✓ Ocena zapisana! Dziękujemy.';
+    el.textContent = '✓ Ocena zapisana!';
+    const voteBtn = document.getElementById('voteSubmitBtn');
+    if (voteBtn) voteBtn.textContent = '✓ Zmień ocenę';
+    showGuestToast('✓ Ocena zapisana (' + selStars + ' ★)');
     fetchState();
   } else {
     el.className = 'msg err';
@@ -787,6 +1414,7 @@ async function sendGala() {
     galaRestored = true;
     el.className = 'msg';
     el.textContent = '✓ Głosy finałowe zapisane!';
+    showGuestToast('✓ Głosy finałowe zapisane!');
   } else {
     el.className = 'msg err';
     el.textContent = res.data.error || 'Błąd zapisu.';
@@ -801,7 +1429,8 @@ async function sendTrap() {
   if (res.data.ok) {
     inp.value = '';
     el.className = 'msg';
-    el.textContent = '✓ Słowo trafiło do puli reżysera!';
+    el.textContent = '✓ Słowo trafiło do prowadzącego!';
+    showGuestToast('✓ Słowo-pułapka wysłane!');
   } else {
     el.className = 'msg err';
     el.textContent = res.data.error || 'Odczekaj chwilę.';
@@ -822,7 +1451,8 @@ async function sendQuote() {
   if (res.data.ok) {
     inp.value = '';
     el.className = 'msg';
-    el.textContent = res.data.approved ? '✓ Cytat trafił na ekran Antraktu!' : '✓ Cytat wysłany do reżyserki!';
+    el.textContent = res.data.approved ? '✓ Cytat trafił na Antrakt!' : '✓ Cytat wysłany do prowadzącego!';
+    showGuestToast('✓ Złoty cytat zapisany!');
   } else {
     el.className = 'msg err';
     el.textContent = res.data.error || 'Odczekaj chwilę.';
@@ -830,37 +1460,61 @@ async function sendQuote() {
   setTimeout(() => { el.textContent = ''; }, 3200);
 }
 
-async function quickPush(name) {
-  const res = await post('/api/guest/push', { guestId, guestName, target: name });
-  const el = document.getElementById('pushMsg');
+async function submitPushVote(target) {
+  const clean = String(target || '').trim();
+  if (!clean) return;
+  const res = await post('/api/guest/push', { guestId, guestName, target: clean });
   if (res.data.ok) {
-    el.className = 'msg';
-    el.textContent = '✓ Wypchnąłeś/aś na scenę: ' + name;
+    selectedPushTarget = '';
+    togglePushDrawer(false);
+    showGuestToast('✓ Wypchnąłeś/aś na scenę: ' + res.data.myPushVote + '!');
+    if (currentState) {
+      currentState.myPushVote = res.data.myPushVote;
+      currentState.pushRanking = res.data.pushRanking;
+      currentState.pushVoteCount = res.data.pushVoteCount;
+      currentState.pushSlots = res.data.pushSlots;
+      renderPushLive(currentState);
+    }
     fetchState();
+  } else {
+    showGuestToast(res.data.error || 'Nie udało się wysłać głosu', true);
   }
 }
 
-async function sendPushVote() {
+function confirmSelectedPush() {
+  if (!selectedPushTarget) return;
+  submitPushVote(selectedPushTarget);
+}
+
+function sendCustomPushVote() {
   const inp = document.getElementById('pushInput');
   const name = inp.value.trim();
   if (!name) return;
-  const res = await post('/api/guest/push', { guestId, guestName, target: name });
-  const el = document.getElementById('pushMsg');
+  inp.value = '';
+  submitPushVote(name);
+}
+
+async function clearPushVote() {
+  const res = await post('/api/guest/push', { guestId, guestName, clear: true });
   if (res.data.ok) {
-    inp.value = '';
-    el.className = 'msg';
-    el.textContent = '✓ Wypchnąłeś/aś na scenę: ' + name;
+    showGuestToast('Cofnięto głos na wypchnięcie');
     fetchState();
   }
 }
 
 async function toggleShield() {
-  await post('/api/guest/shield', { guestId, guestName });
+  const res = await post('/api/guest/shield', { guestId, guestName });
+  if (res.data.ok) {
+    showGuestToast(res.data.myShielded ? '✓ Tarcza włączona — odpoczywasz' : 'Tarcza wyłączona — wracasz do gry');
+  }
   fetchState();
 }
 
 async function toggleVolunteer() {
-  await post('/api/guest/volunteer', { guestId, guestName });
+  const res = await post('/api/guest/volunteer', { guestId, guestName });
+  if (res.data.ok) {
+    showGuestToast(res.data.isVolunteer ? '✓ Jesteś w kolejce na scenę!' : 'Wypisano z kolejki');
+  }
   fetchState();
 }
 

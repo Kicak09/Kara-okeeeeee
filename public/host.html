@@ -121,7 +121,7 @@
   .pilot-grid.two { grid-template-columns: repeat(2, 1fr); }
   .pilot-grid.four { grid-template-columns: repeat(4, 1fr); }
   .pilot-grid button { padding: 11px 6px; font-size: 11px; }
-  .pilot-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-stone, #A39B8F); margin: 10px 0 5px; }
+  .pilot-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-stone); margin: 10px 0 5px; }
   button:disabled { opacity: 0.35; pointer-events: none; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #666; margin-right: 6px; vertical-align: middle; }
   .dot.on { background: #34d399; }
@@ -131,13 +131,30 @@
   .tv-cmds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 
   .chip {
-    display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 2px;
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 2px;
     background: var(--bg-void); border: 1px solid rgba(243, 239, 230, 0.15);
-    font-size: 13px; font-weight: 600; margin: 0 6px 6px 0; cursor: pointer;
+    font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; cursor: pointer;
   }
-  .chip.selected { background: rgba(201, 162, 91, 0.18); border-color: var(--brass); color: var(--brass); }
+  .chip.selected { background: rgba(201, 162, 91, 0.2); border-color: var(--brass); color: var(--brass); }
+  .chip.winner { border-color: rgba(201, 162, 91, 0.65); background: rgba(201, 162, 91, 0.1); }
+  .chip.shielded { opacity: 0.55; border-style: dashed; }
   .chip .x { opacity: 0.55; font-size: 11px; padding-left: 4px; }
   .chip.used { opacity: 0.4; text-decoration: line-through; }
+
+  .cast-row {
+    display: grid;
+    grid-template-columns: minmax(90px, 1fr) minmax(110px, 1.3fr) auto;
+    gap: 6px;
+    align-items: center;
+    padding: 7px 9px;
+    border-radius: 2px;
+    background: var(--bg-void);
+    border: 1px solid rgba(201, 162, 91, 0.35);
+    margin-bottom: 6px;
+  }
+  .cast-row-name { font-weight: 700; font-size: 14px; color: var(--ink-paper); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cast-row input { padding: 6px 8px; font-size: 12px; }
+  .cast-row-btns { display: flex; gap: 4px; }
 
   .round-row {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -157,6 +174,67 @@
 
   .qr-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
   .qr-img { width: 112px; height: 112px; border-radius: 2px; border: 1px solid var(--brass); background: #F3EFE6; padding: 4px; }
+
+  /* Ściągawka dla hosta */
+  .guide-steps {
+    margin: 0 0 12px; padding-left: 18px; color: var(--ink-paper); font-size: 13px; line-height: 1.55;
+  }
+  .guide-steps li { margin-bottom: 4px; }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 640px) { .guide-grid { grid-template-columns: 1fr; } }
+  .guide-shot {
+    background: var(--bg-void);
+    border: 1px solid rgba(243, 239, 230, 0.14);
+    border-radius: 2px;
+    padding: 8px;
+    text-align: center;
+  }
+  .guide-shot img {
+    width: 100%;
+    border-radius: 2px;
+    border: 1px solid rgba(201, 162, 91, 0.35);
+    display: block;
+    margin: 6px 0;
+    cursor: pointer;
+  }
+  .guide-shot-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+
+  .host-details { padding: 0; }
+  .host-details summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 13px 15px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--brass);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+  .host-details summary::-webkit-details-marker { display: none; }
+  .host-details summary .chev { color: var(--ink-stone); transition: transform 0.15s; }
+  .host-details[open] summary .chev { transform: rotate(180deg); }
+  .host-details-body {
+    padding: 0 15px 14px;
+    border-top: 1px dashed rgba(201, 162, 91, 0.2);
+  }
+  button.dirty-pulse {
+    box-shadow: 0 0 0 2px rgba(201, 162, 91, 0.65);
+  }
+
   .toast {
     position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
     background: var(--bg-elevated); border: 1px solid var(--brass); color: var(--ink-paper);
@@ -198,9 +276,10 @@
   </div>
 
   <div class="wrap">
+    <!-- ZAKŁADKA 1: SCENA, PILOT TV, OBSADA I ROLE -->
     <div id="pane-0">
       <div class="card accent">
-        <h2><span>Tryb sali (TV + Telefony)</span><span class="sub" id="activePairBadge">Brak pary</span></h2>
+        <h2><span>Tryb sali (TV + Telefony)</span><span class="sub" id="activePairBadge">Brak obsady</span></h2>
         <div class="phases">
           <button class="phase-btn" data-p="foyer" onclick="setPhase('foyer')">Poczekalnia</button>
           <button class="phase-btn" data-p="projection" onclick="setPhase('projection')">Projekcja</button>
@@ -216,27 +295,35 @@
         </div>
       </div>
 
+      <!-- PILOT TV — PRZEBIEG RUNDY (ZATRZYMANIE PO LOSOWANIU + RĘCZNY WYBÓR KLIPU) -->
       <div class="card accent" id="pilotCard">
-        <h2><span><span class="dot" id="tvDot"></span>Pilot TV</span><span class="sub" id="tvScreenLabel">TV niepołączony</span></h2>
+        <h2><span><span class="dot" id="tvDot"></span>Pilot TV &bull; Przebieg rundy</span><span class="sub" id="tvScreenLabel">TV niepołączony</span></h2>
         <div class="pilot-status">
           <div>
             <div class="sub" id="pilotClipNo">Scena</div>
             <div class="pilot-clip" id="pilotClip">Nie wylosowano</div>
+            <div class="sub" id="pilotClipMeta" style="margin-top:2px"></div>
           </div>
           <div class="pilot-big" id="pilotTime">--:--</div>
         </div>
 
-        <div class="pilot-label">Scena</div>
+        <div class="pilot-label">1. Wybierz lub wylosuj scenę (zatrzymuje się przed startem)</div>
         <div class="pilot-grid">
           <button data-tv="draw_clip">Losuj scenę</button>
           <button data-tv="draw_time">Losuj czas</button>
-          <button class="primary" data-tv="start_show">▶ Start</button>
+          <button class="primary" data-tv="start_show" id="pilotStartBtn">▶ Start sceny</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <select id="manualClipSelect" style="flex:1;font-size:13px">
+            <option value="">— Wybierz konkretną scenę ręcznie —</option>
+          </select>
+          <button type="button" id="manualClipBtn" style="flex-shrink:0" onclick="pickManualClip()">Ustaw</button>
         </div>
         <div class="pilot-grid four">
           <button data-tv="time_minus">−10 s</button>
           <button data-tv="time_plus">+10 s</button>
           <button data-tv="preview3s">Podgląd 3 s</button>
-          <button data-tv="tech_test">Próba tech.</button>
+          <button data-tv="show_cast_board">Plansza ról</button>
         </div>
         <div class="pilot-grid">
           <button data-tv="time_mode" data-mode="warmup">Rozgrzewka</button>
@@ -259,17 +346,6 @@
           <button class="primary" data-tv="next_round">Następna runda</button>
         </div>
 
-        <div class="pilot-label">Plansze na TV</div>
-        <div class="pilot-grid">
-          <button data-tv="show_result">Wynik rundy</button>
-          <button data-tv="show_push">Wypchnięcie</button>
-          <button data-tv="announce_hide">Ukryj planszę</button>
-        </div>
-        <div style="display:flex;gap:6px;margin-bottom:8px">
-          <input id="tvMessage" placeholder="Wiadomość na TV, np. 5 minut przerwy!" maxlength="120">
-          <button style="flex-shrink:0" onclick="sendTvMessage()">Pokaż</button>
-        </div>
-
         <div class="pilot-label">Podpowiedzi dla aktorów</div>
         <div class="pilot-grid">
           <button data-tv="topic_draw" id="pilotTopic">Temat</button>
@@ -277,72 +353,119 @@
           <button data-tv="use_traps">Słowa gości</button>
         </div>
         <div class="sub" id="pilotPrompts"></div>
-
-        <div class="pilot-label">Obraz</div>
-        <div class="pilot-grid">
-          <button data-tv="filter_prev">◀ Filtr</button>
-          <button disabled id="pilotFilter" style="opacity:1">—</button>
-          <button data-tv="filter_next">Filtr ▶</button>
-        </div>
-        <div class="pilot-grid">
-          <button data-tv="letterbox_toggle" id="pilotLetterbox">Maska 2.39</button>
-          <button data-tv="calm_toggle" id="pilotCalm">Tryb spokojny</button>
-          <button data-tv="fullscreen_toggle" id="pilotFs">Pełny ekran</button>
-        </div>
-        <div class="pilot-grid">
-          <button data-tv="grain" data-level="off">Ziarno: brak</button>
-          <button data-tv="grain" data-level="subtle">Ziarno: lekkie</button>
-          <button data-tv="grain" data-level="cinema">Ziarno: kino</button>
-        </div>
-        <div class="pilot-grid four">
-          <button data-tv="slide" data-index="0">Instrukcja</button>
-          <button data-tv="slide" data-index="1">Panel sceny</button>
-          <button data-tv="qr_show">Pokaż QR</button>
-          <button data-tv="qr_hide">Ukryj QR</button>
-        </div>
-
-        <div class="pilot-label">Dźwięk</div>
-        <div class="pilot-grid four">
-          <button data-tv="drumroll">Werbel</button>
-          <button data-tv="fanfare">Fanfary</button>
-          <button data-tv="gong">Gong</button>
-          <button data-tv="sfx_toggle" id="pilotSfx">Efekty</button>
-        </div>
-        <div class="pilot-grid">
-          <button data-tv="foyer_prev">◀ Utwór</button>
-          <button data-tv="toggle_foyer_audio" id="pilotFoyer">Muzyka</button>
-          <button data-tv="foyer_next">Utwór ▶</button>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <span class="sub" style="flex-shrink:0">Głośność poczekalni</span>
-          <input type="range" id="foyerVol" min="5" max="100" step="5" style="padding:0" onchange="sendTvCmd('foyer_volume',{pct:Number(this.value)},true)">
-          <span class="sub" id="foyerVolLbl" style="width:38px;text-align:right">--</span>
-        </div>
-        <div class="sub" id="pilotFoyerInfo" style="margin-top:4px"></div>
       </div>
 
-      <div class="card">
+      <!-- INTERAKTYWNY KREATOR OBSADY I RÓL (ZARAZ POD PILOTEM RUNDY!) -->
+      <div class="card accent">
         <h2>
-          <span>Złośliwe wypchnięcie</span>
+          <span>Obsada sceny &amp; kto kogo gra</span>
           <span style="display:flex;gap:6px;align-items:center">
-            <span class="sub" id="pushCount">0 głosów</span>
-            <button class="sm" onclick="post('/api/host/push_clear',{})">Wyczyść</button>
+            <button class="sm" onclick="clearDraftCast()">Wyczyść</button>
+            <button class="primary sm" id="stageCastBtn" onclick="stageCast()">Wystaw na TV</button>
           </span>
         </h2>
-        <div id="pushList" class="sub">Brak głosów na wypchnięcie.</div>
+
+        <div id="castBuilderList" style="margin-bottom:10px"></div>
+
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <input id="manualActorInput" placeholder="Dodaj osobę ręcznie (np. bez telefonu)..." maxlength="36" onkeydown="if(event.key==='Enter')addManualActor()">
+          <button style="flex-shrink:0" onclick="addManualActor()">+ Osoba</button>
+        </div>
+
+        <div class="pilot-label" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">
+          <span>Wypchnięcie na żywo (<span id="pushCount">0 głosów</span>)</span>
+          <span style="display:flex;gap:5px">
+            <button class="sm primary" id="pushApplyTopBtn" onclick="applyTopPushed()">Wstaw TOP 2</button>
+            <button class="sm" onclick="post('/api/host/push_clear',{})">Reset</button>
+          </span>
+        </div>
+        <div id="pushList" class="sub" style="margin-bottom:8px">Brak głosów na wypchnięcie.</div>
+
+        <div class="pilot-label">Zgłoszeni chętni (<span id="volCount">0 osób</span>)</div>
+        <div id="volList" style="margin-bottom:8px" class="sub">Nikt jeszcze się nie zgłosił z telefonu.</div>
+
+        <div class="pilot-label">Wszyscy goście w sali (klik = dodaj / zamień w obsadzie)</div>
+        <div id="allGuestsList" class="sub">Brak połączonych gości.</div>
+
+        <div class="sub" style="margin-top:8px">
+          Po kliknięciu „Wystaw na TV” skład i role wyświetlają się przed startem sceny i automatycznie przechodzą na kartę ocen u gości.
+        </div>
       </div>
 
-      <div class="card">
-        <h2><span>Kolejka chętnych &rarr; Para na TV</span><span class="sub" id="volCount">0 osób</span></h2>
-        <div id="volList" style="margin-bottom:10px" class="sub">Nikt jeszcze się nie zgłosił z telefonu.</div>
-        <div style="display:flex;gap:6px;margin-bottom:8px">
-          <input id="pairInput" placeholder="Wpisz parę lub kliknij osoby powyżej...">
-          <button class="primary" style="flex-shrink:0" onclick="stagePair()">Wystaw</button>
+      <!-- DRUGORZĘDNE USTAWIENIA TV (ZWINIĘTE DOMYŚLNIE, ŻEBY NIE PRZEWIJAĆ W TRAKCIE GRY) -->
+      <details class="card host-details" id="tvSettingsDrawer">
+        <summary>
+          <span>Plansze, tryb TV, obraz i dźwięk</span>
+          <span class="chev">▾</span>
+        </summary>
+        <div class="host-details-body">
+          <div class="pilot-label">Tryb widoku ekranu TV</div>
+          <div class="pilot-grid two">
+            <button type="button" id="hostViewFull" onclick="setViewMode('full')">Tryb pełny (czysty TV)</button>
+            <button type="button" id="hostViewStandalone" onclick="setViewMode('standalone')">Standalone (przyciski TV)</button>
+          </div>
+
+          <div class="pilot-label">Plansze i komunikaty na TV</div>
+          <div class="pilot-grid">
+            <button data-tv="show_result">Wynik rundy</button>
+            <button data-tv="show_push">Wypchnięcie</button>
+            <button data-tv="announce_hide">Ukryj planszę</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px">
+            <input id="tvMessage" placeholder="Wiadomość na TV, np. 5 minut przerwy!" maxlength="120" onkeydown="if(event.key==='Enter')sendTvMessage()">
+            <button style="flex-shrink:0" onclick="sendTvMessage()">Pokaż</button>
+          </div>
+
+          <div class="pilot-label">Obraz i ekrany</div>
+          <div class="pilot-grid">
+            <button data-tv="filter_prev">◀ Filtr</button>
+            <button disabled id="pilotFilter" style="opacity:1">—</button>
+            <button data-tv="filter_next">Filtr ▶</button>
+          </div>
+          <div class="pilot-grid">
+            <button data-tv="letterbox_toggle" id="pilotLetterbox">Maska 2.39</button>
+            <button data-tv="calm_toggle" id="pilotCalm">Tryb spokojny</button>
+            <button data-tv="fullscreen_toggle" id="pilotFs">Pełny ekran</button>
+          </div>
+          <div class="pilot-grid">
+            <button data-tv="grain" data-level="off">Ziarno: brak</button>
+            <button data-tv="grain" data-level="subtle">Ziarno: lekkie</button>
+            <button data-tv="grain" data-level="cinema">Ziarno: kino</button>
+          </div>
+          <div class="pilot-grid four">
+            <button data-tv="slide" data-index="0">Instrukcja</button>
+            <button data-tv="slide" data-index="1">Panel sceny</button>
+            <button data-tv="qr_show">Pokaż QR</button>
+            <button data-tv="qr_hide">Ukryj QR</button>
+          </div>
+          <div class="pilot-grid two">
+            <button data-tv="tech_test">Próba tech. (15s)</button>
+            <button data-tv="guide_show">Podgląd tel. na TV</button>
+          </div>
+
+          <div class="pilot-label">Dźwięk i muzyka poczekalni</div>
+          <div class="pilot-grid four">
+            <button data-tv="drumroll">Werbel</button>
+            <button data-tv="fanfare">Fanfary</button>
+            <button data-tv="gong">Gong</button>
+            <button data-tv="sfx_toggle" id="pilotSfx">Efekty</button>
+          </div>
+          <div class="pilot-grid">
+            <button data-tv="foyer_prev">◀ Utwór</button>
+            <button data-tv="toggle_foyer_audio" id="pilotFoyer">Muzyka</button>
+            <button data-tv="foyer_next">Utwór ▶</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="sub" style="flex-shrink:0">Głośność poczekalni</span>
+            <input type="range" id="foyerVol" min="5" max="100" step="5" style="padding:0" onchange="sendTvCmd('foyer_volume',{pct:Number(this.value)},true)">
+            <span class="sub" id="foyerVolLbl" style="width:38px;text-align:right">--</span>
+          </div>
+          <div class="sub" id="pilotFoyerInfo" style="margin-top:4px"></div>
         </div>
-        <div class="sub">Kliknięcie osób z wypchnięcia lub kolejki automatycznie dopisuje kolejną osobę z „&amp;”.</div>
-      </div>
+      </details>
     </div>
 
+    <!-- ZAKŁADKA 2: PUBLICZNOŚĆ -->
     <div id="pane-1" class="hidden">
       <div class="card accent">
         <h2>
@@ -370,7 +493,39 @@
       </div>
     </div>
 
+    <!-- ZAKŁADKA 3: KRONIKA, QR & ŚCIĄGAWKA -->
     <div id="pane-2" class="hidden">
+      <!-- ŚCIĄGAWKA DLA HOSTA (30 SEKUND NA START IMPREZY) -->
+      <div class="card accent">
+        <h2>
+          <span>Ściągawka hosta (30 s na start imprezy)</span>
+          <button class="sm primary" onclick="sendTvCmd('guide_show')">Pokaż na TV</button>
+        </h2>
+        <ol class="guide-steps">
+          <li><strong>Wejście (QR):</strong> pokaż na TV kody QR (Wi-Fi + gra). Goście wpisują samo imię — bez haseł.</li>
+          <li><strong>W poczekalni:</strong> powiedz „kto chce zagrać, klika wielki złoty przycisk na górze; reszta może kogoś wypchnąć na scenę albo włączyć Tarczę”.</li>
+          <li><strong>Przed startem:</strong> najpierw wylosuj lub wybierz scenę (goście zobaczą jej klimat!), ustaw skład i role, a gdy będą gotowi kliknij <strong>▶ Start sceny</strong>.</li>
+          <li><strong>Po scenie:</strong> na telefonach sama otworzy się karta ocen (1–5 szpul) z imionami występujących. W zakładkach <strong>Pułapka</strong> i <strong>Cytat</strong> ikona <strong>(i)</strong> wszystko wyjaśnia.</li>
+        </ol>
+        <div class="guide-grid">
+          <div class="guide-shot">
+            <div class="guide-shot-title">1. Poczekalnia (Scena)</div>
+            <img src="/guide/guest-foyer.png" alt="Podgląd poczekalni na telefonie gościa" onclick="window.open(this.src,'_blank')">
+            <div class="sub">Chcę wystąpić + wypychanie na żywo</div>
+          </div>
+          <div class="guide-shot">
+            <div class="guide-shot-title">2. Głosowanie</div>
+            <img src="/guide/guest-voting.png" alt="Podgląd głosowania na telefonie gościa" onclick="window.open(this.src,'_blank')">
+            <div class="sub">1–5 szpul + widoczna obsada</div>
+          </div>
+          <div class="guide-shot">
+            <div class="guide-shot-title">3. Pułapka &amp; Cytat</div>
+            <img src="/guide/guest-extras.png" alt="Podgląd pułapki i cytatu na telefonie gościa" onclick="window.open(this.src,'_blank')">
+            <div class="sub">Osobne zakładki + podpowiedzi (i)</div>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <h2><span>Kronika rund i oceny</span><span class="sub" id="roundsCount">0 rund</span></h2>
         <div id="roundsList" class="sub">Rundy tworzą się automatycznie przy starcie projekcji na TV.</div>
@@ -438,8 +593,12 @@
 
 <script>
 let hostPin = localStorage.getItem('vk_host_pin') || '';
-let selectedVols = new Set();
+let draftCast = []; // [{ name, role, guestId? }]
+let draftDirty = false;
+let lastServerCastSig = '';
+let lastCatalogSig = '';
 let lastState = null;
+
 const live = createLiveSync(
   () => '/api/events?role=host&pin=' + encodeURIComponent(hostPin),
   (s) => { lastState = s; render(s); },
@@ -531,8 +690,6 @@ async function fetchState() {
   } catch (e) {}
 }
 
-// Natychmiastowa synchronizacja przez SSE (/api/events); polling tylko jako zapas,
-// gdy połączenie na żywo zniknie (np. telefon wybudzony z uśpienia).
 function createLiveSync(getUrl, onState, poll) {
   let es = null;
   let lastSeen = 0;
@@ -578,15 +735,151 @@ function createLiveSync(getUrl, onState, poll) {
   return { apply, start, reconnect: connect, isLive };
 }
 
-function appendToPairInput(name) {
-  const inp = document.getElementById('pairInput');
-  const cur = inp.value.trim();
-  if (!cur) {
-    inp.value = name;
-  } else if (!cur.split('&').map(x => x.trim().toLowerCase()).includes(name.toLowerCase())) {
-    inp.value = cur + ' & ' + name;
+/* ---- KREATOR OBSADY I RÓL ---- */
+function getSuggestedRoles() {
+  const sp = lastState && lastState.scenePreview;
+  if (sp && Array.isArray(sp.roles) && sp.roles.length) return sp.roles;
+  const tvRoles = lastState && lastState.tvStatus && lastState.tvStatus.clipRoles;
+  if (tvRoles) return String(tvRoles).split(',').map(x => x.trim()).filter(Boolean);
+  return [];
+}
+
+function isInDraftCast(name) {
+  const low = String(name || '').trim().toLowerCase();
+  return draftCast.some(m => m.name.toLowerCase() === low);
+}
+
+function togglePersonInCast(name, guestId = '') {
+  const clean = String(name || '').trim();
+  if (!clean) return;
+  const low = clean.toLowerCase();
+  const idx = draftCast.findIndex(m => m.name.toLowerCase() === low);
+  if (idx >= 0) {
+    draftCast.splice(idx, 1);
+  } else {
+    const suggested = getSuggestedRoles();
+    const role = suggested[draftCast.length] || ('Postać ' + (draftCast.length + 1));
+    draftCast.push({ name: clean, role, guestId: guestId || '' });
   }
-  toast('Para: ' + inp.value);
+  draftDirty = true;
+  renderCastBuilder();
+  if (lastState) render(lastState);
+}
+
+function addManualActor() {
+  const inp = document.getElementById('manualActorInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (!isInDraftCast(name)) {
+    const suggested = getSuggestedRoles();
+    draftCast.push({ name, role: suggested[draftCast.length] || ('Postać ' + (draftCast.length + 1)), guestId: '' });
+    draftDirty = true;
+  }
+  inp.value = '';
+  renderCastBuilder();
+}
+
+function syncStageCastBtn() {
+  const btn = document.getElementById('stageCastBtn');
+  if (!btn) return;
+  btn.textContent = draftDirty ? 'Wystaw na TV ●' : 'Wystaw na TV';
+  btn.classList.toggle('dirty-pulse', Boolean(draftDirty));
+}
+
+function updateDraftRole(idx, val) {
+  if (!draftCast[idx]) return;
+  draftCast[idx].role = val;
+  draftDirty = true;
+  syncStageCastBtn();
+}
+
+function removeDraftMember(idx) {
+  draftCast.splice(idx, 1);
+  draftDirty = true;
+  renderCastBuilder();
+  if (lastState) render(lastState);
+}
+
+function swapDraftMember(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= draftCast.length) return;
+  const tmp = draftCast[idx];
+  draftCast[idx] = draftCast[target];
+  draftCast[target] = tmp;
+  draftDirty = true;
+  renderCastBuilder();
+}
+
+function clearDraftCast() {
+  draftCast = [];
+  draftDirty = true;
+  renderCastBuilder();
+  if (lastState) render(lastState);
+}
+
+function renderCastBuilder() {
+  syncStageCastBtn();
+  const box = document.getElementById('castBuilderList');
+  if (!box) return;
+  if (!draftCast.length) {
+    box.innerHTML = '<div class="sub">Kliknij osoby z Wypychania, Kolejki lub Listy gości poniżej, albo dodaj imię ręcznie.</div>';
+    return;
+  }
+  const suggested = getSuggestedRoles();
+  box.innerHTML = draftCast.map((m, idx) => `
+    <div class="cast-row">
+      <div class="cast-row-name">${idx + 1}. ${esc(m.name)}</div>
+      <input type="text" value="${esc(m.role || '')}" placeholder="${esc(suggested[idx] || ('Postać ' + (idx + 1)))}" oninput="updateDraftRole(${idx}, this.value)">
+      <div class="cast-row-btns">
+        ${idx > 0 ? `<button type="button" class="sm" title="Zamień w górę" onclick="swapDraftMember(${idx}, -1)">↑</button>` : ''}
+        <button type="button" class="sm" title="Usuń z obsady" onclick="removeDraftMember(${idx})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function stageCast() {
+  const clearVolunteerIds = draftCast.map(m => m.guestId).filter(Boolean);
+  const castPayload = draftCast.map((m, idx) => ({
+    name: m.name,
+    role: (m.role || '').trim() || ('Postać ' + (idx + 1))
+  }));
+  const pair = castPayload.map(c => c.name).join(' & ');
+  draftDirty = false;
+  syncStageCastBtn();
+  await post('/api/host/stage_pair', {
+    cast: castPayload,
+    pair,
+    clearVolunteerIds,
+    syncCurrentRound: true
+  });
+  toast(pair ? ('Wystawiono: ' + pair) : 'Wyczyszczono obsadę');
+}
+
+async function applyTopPushed() {
+  const slots = (lastState && lastState.pushSlots) || 2;
+  const res = await post('/api/host/push_apply', { slots, clearVotes: true });
+  if (res && res.ok) {
+    draftDirty = false;
+    syncStageCastBtn();
+    toast(`Wystawiono TOP ${slots} z wypychania!`);
+  } else {
+    toast((res && res.error) || 'Brak głosów na wypchnięcie');
+  }
+}
+
+/* ---- RĘCZNY WYBÓR KLIPU & TRYB WIDOKU ---- */
+function pickManualClip() {
+  const sel = document.getElementById('manualClipSelect');
+  const clipId = sel && sel.value;
+  if (!clipId) { toast('Wybierz scenę z listy'); return; }
+  sendTvCmd('select_clip', { clipId }, true);
+  toast('Ustawiono scenę na TV');
+}
+
+async function setViewMode(mode) {
+  await post('/api/host/view_mode', { mode });
+  toast(mode === 'full' ? 'TV: tryb pełny (czysty ekran)' : 'TV: tryb standalone (przyciski widoczne)');
 }
 
 async function applyFlagPreset(preset) {
@@ -635,7 +928,8 @@ document.addEventListener('click', (e) => {
 });
 
 const TV_PHASE_LABELS = {
-  idle: 'Panel sceny', preview3s: 'Podgląd 3 s', curtain_opening: 'Kurtyna w górę', countdown: 'Odliczanie',
+  idle: 'Panel sceny', preview3s: 'Podgląd 3 s', curtain_opening: 'Kurtyna w górę',
+  cast_intro: 'Plansza obsady', countdown: 'Odliczanie',
   playing: 'PROJEKCJA', paused: 'PAUZA', ended: 'Koniec sceny'
 };
 
@@ -644,11 +938,41 @@ function fmtTime(sec) {
   return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
 }
 
+function renderManualClipSelect(s) {
+  const sel = document.getElementById('manualClipSelect');
+  const btn = document.getElementById('manualClipBtn');
+  if (!sel) return;
+  const clips = s.clipsCatalog || [];
+  const online = Boolean(s.tvOnline && s.tvStatus);
+  const idle = online && (s.tvStatus.phase === 'idle' || s.tvStatus.phase === 'ended');
+  sel.disabled = !idle || !clips.length;
+  if (btn) btn.disabled = !idle || !clips.length;
+  const sig = JSON.stringify(clips.map(c => [c.id, c.number, c.title, c.cast, c.category, c.played]));
+  if (sig !== lastCatalogSig) {
+    lastCatalogSig = sig;
+    const prevVal = sel.value;
+    sel.innerHTML = '<option value="">— Wybierz konkretną scenę ręcznie —</option>' +
+      clips.map(c => {
+        const meta = [c.cast, c.category, c.played ? 'zagrane' : ''].filter(Boolean).join(' · ');
+        return `<option value="${esc(c.id)}">#${String(c.number).padStart(2, '0')} ${esc(c.title)} [${esc(meta)}]</option>`;
+      }).join('');
+    if (prevVal && clips.some(c => c.id === prevVal)) sel.value = prevVal;
+  }
+  if (s.tvStatus && s.tvStatus.selectedClipId && document.activeElement !== sel) {
+    sel.value = s.tvStatus.selectedClipId;
+  }
+}
+
 function renderPilot(s) {
   const t = s.tvStatus;
   const online = Boolean(s.tvOnline && t);
   document.getElementById('tvDot').classList.toggle('on', online);
   document.querySelectorAll('#pilotCard [data-tv]').forEach(b => { b.disabled = !online; });
+  renderManualClipSelect(s);
+
+  document.getElementById('hostViewFull').classList.toggle('active', s.viewMode === 'full');
+  document.getElementById('hostViewStandalone').classList.toggle('active', s.viewMode !== 'full');
+
   if (!online) {
     document.getElementById('tvScreenLabel').textContent = 'TV niepołączony — uruchom aplikację na komputerze';
     return;
@@ -665,22 +989,31 @@ function renderPilot(s) {
   const idle = t.phase === 'idle';
   const live = t.phase === 'playing' || t.phase === 'paused';
   const ended = t.phase === 'ended';
-  document.getElementById('pilotClipNo').textContent = t.clipNumber ? ('Rolka #' + String(t.clipNumber).padStart(2, '0') + ' · zostało ' + t.clipsLeft + '/' + t.clipsTotal) : (t.clipsTotal ? ('Filmów: ' + t.clipsTotal + ', niezagranych: ' + t.clipsLeft) : 'Brak filmów na TV');
-  document.getElementById('pilotClip').textContent = t.hasDrawnClip || live || ended ? (t.clipTitle || '—') : 'Nie wylosowano';
-  document.getElementById('pilotTime').textContent = live ? fmtTime(t.remaining) : (t.hasDrawnTime ? fmtTime(t.duration) : '--:--');
+  const castIntro = t.phase === 'cast_intro';
+  document.getElementById('pilotClipNo').textContent = t.clipNumber
+    ? ('Rolka #' + String(t.clipNumber).padStart(2, '0') + ' · zostało ' + t.clipsLeft + '/' + t.clipsTotal)
+    : (t.clipsTotal ? ('Filmów: ' + t.clipsTotal + ', niezagranych: ' + t.clipsLeft) : 'Brak filmów na TV');
+  document.getElementById('pilotClip').textContent = t.hasDrawnClip || live || ended || castIntro ? (t.clipTitle || '—') : 'Nie wylosowano';
+  const metaParts = [];
+  if (t.clipCast) metaParts.push(t.clipCast);
+  if (t.clipCategory) metaParts.push(t.clipCategory);
+  if (t.clipRoles) metaParts.push('Role: ' + t.clipRoles);
+  document.getElementById('pilotClipMeta').textContent = (t.hasDrawnClip || live || ended) ? metaParts.join(' · ') : '';
+  document.getElementById('pilotTime').textContent = live ? fmtTime(t.remaining) : (t.hasDrawnTime || t.hasDrawnClip ? fmtTime(t.duration) : '--:--');
 
   const en = (cmd, on) => document.querySelectorAll(`#pilotCard [data-tv="${cmd}"]`).forEach(b => { b.disabled = !on; });
   en('draw_clip', idle && t.clipsTotal > 0);
   en('draw_time', idle && t.hasDrawnClip);
-  en('start_show', idle);
-  en('time_minus', idle && t.hasDrawnTime);
-  en('time_plus', idle && t.hasDrawnTime);
+  en('start_show', (idle && (t.hasDrawnClip || t.clipsTotal === 0)) || castIntro);
+  en('time_minus', idle && t.hasDrawnClip);
+  en('time_plus', idle && t.hasDrawnClip);
   en('preview3s', idle && t.hasDrawnClip);
+  en('show_cast_board', idle);
   en('tech_test', idle);
   en('time_mode', idle);
   en('pause_toggle', live);
   en('restart', live);
-  en('end_scene', live || ['curtain_opening', 'countdown', 'preview3s'].includes(t.phase));
+  en('end_scene', live || ['curtain_opening', 'cast_intro', 'countdown', 'preview3s'].includes(t.phase));
   en('original', ended || t.originalPreview);
   en('chronicle_save', ended);
   en('next_round', ended || t.originalPreview);
@@ -689,9 +1022,14 @@ function renderPilot(s) {
   en('keywords_draw', idle);
   en('foyer_prev', t.foyerTracks > 0);
   en('foyer_next', t.foyerTracks > 0);
-  en('announce_hide', t.announce);
+  en('announce_hide', t.announce || t.castBoardOpen);
   en('qr_show', !t.qrOpen);
   en('qr_hide', t.qrOpen);
+
+  const startBtn = document.getElementById('pilotStartBtn');
+  if (startBtn) {
+    startBtn.textContent = castIntro ? '▶ Przejdź do 3–2–1' : '▶ Start sceny';
+  }
 
   document.querySelectorAll('#pilotCard [data-tv="time_mode"]').forEach(b => b.classList.toggle('active', b.dataset.mode === t.timeMode));
   document.querySelectorAll('#pilotCard [data-tv="grain"]').forEach(b => b.classList.toggle('active', b.dataset.level === t.grain));
@@ -715,24 +1053,6 @@ function renderPilot(s) {
   if (document.activeElement !== vol) vol.value = t.foyerVolume;
   document.getElementById('foyerVolLbl').textContent = t.foyerVolume + '%';
   document.getElementById('pilotFoyerInfo').textContent = t.foyerTitle ? ('Utwór: ' + t.foyerTitle) : '';
-}
-
-function toggleVolSelect(gid, name) {
-  if (selectedVols.has(gid)) selectedVols.delete(gid);
-  else selectedVols.add(gid);
-  const chosenNames = (lastState?.volunteers || []).filter(v => selectedVols.has(v.guestId)).map(v => v.name);
-  if (chosenNames.length) document.getElementById('pairInput').value = chosenNames.join(' & ');
-  render(lastState);
-}
-
-async function stagePair() {
-  const pair = document.getElementById('pairInput').value.trim();
-  if (!pair) return;
-  const clearIds = Array.from(selectedVols);
-  selectedVols.clear();
-  await post('/api/host/stage_pair', { pair, clearVolunteerIds: clearIds });
-  document.getElementById('pairInput').value = '';
-  toast('Wystawiono: ' + pair);
 }
 
 async function addManualRound() {
@@ -784,7 +1104,6 @@ function renderWifi(w) {
   w = w || {};
   const sig = [w.ssid, w.password, w.security, w.detectedSsid].join('|');
   const form = document.querySelector('.wifi-form');
-  // Nie nadpisujemy pól, kiedy prowadzący właśnie je edytuje.
   if (sig !== wifiFormSig && !form.contains(document.activeElement)) {
     wifiFormSig = sig;
     document.getElementById('wifiSsid').value = w.ssid || w.detectedSsid || '';
@@ -811,6 +1130,8 @@ function copyGuestUrl() {
 
 function resetAll() {
   if (confirm('Wyczyścić wszystkie rundy, głosy, kolejkę i cytaty?')) {
+    draftCast = [];
+    draftDirty = false;
     post('/api/host/reset_all', {});
     toast('Zresetowano wieczór');
   }
@@ -820,13 +1141,29 @@ function render(s) {
   if (!s) return;
   document.getElementById('guestStat').textContent = s.guestCount;
   document.getElementById('voteStat').textContent = `${s.currentRoundVoteCount}/${s.guestCount}`;
-  document.getElementById('activePairBadge').textContent = s.activePair ? ('Na scenie: ' + s.activePair) : 'Brak pary';
+  document.getElementById('activePairBadge').textContent = s.activePair ? ('Na scenie: ' + s.activePair) : 'Brak obsady';
   document.getElementById('roundsCount').textContent = s.rounds.length + ' rund';
   document.getElementById('galaCount').textContent = `Głosów: ${s.galaVoteCount}/${s.guestCount}`;
   document.getElementById('volCount').textContent = s.volunteers.length + ' osób';
   document.getElementById('guestUrlTxt').textContent = s.guestUrl;
   renderWifi(s.wifi);
   renderPilot(s);
+
+  // Synchronizuj kreator obsady z serwerem, gdy host właśnie nie edytuje lokalnie
+  const srvCastSig = JSON.stringify({ p: s.activePair || '', c: s.activeCast || [] });
+  if (!draftDirty && srvCastSig !== lastServerCastSig) {
+    lastServerCastSig = srvCastSig;
+    if (Array.isArray(s.activeCast) && s.activeCast.length) {
+      draftCast = s.activeCast.map(m => ({ name: m.name, role: m.role || '', guestId: '' }));
+    } else if (s.activePair) {
+      draftCast = s.activePair.split(/\s*(?:&|\+|,)\s*/).filter(Boolean).map((name, i) => ({ name, role: 'Postać ' + (i + 1), guestId: '' }));
+    } else {
+      draftCast = [];
+    }
+    renderCastBuilder();
+  } else if (!document.getElementById('castBuilderList').innerHTML) {
+    renderCastBuilder();
+  }
 
   document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('active', b.dataset.p === s.phase));
 
@@ -854,27 +1191,44 @@ function render(s) {
     }).join('');
   }
 
+  const slots = s.pushSlots || 2;
+  const applyBtn = document.getElementById('pushApplyTopBtn');
+  if (applyBtn) {
+    applyBtn.textContent = `Wstaw TOP ${slots}`;
+    applyBtn.disabled = !(s.pushRanking && s.pushRanking.length);
+  }
   const pc = document.getElementById('pushCount');
   const pl = document.getElementById('pushList');
   if (pc && pl) {
     pc.textContent = (s.pushVoteCount || 0) + ' głosów';
     const rank = s.pushRanking || [];
     pl.innerHTML = rank.length
-      ? rank.slice(0, 8).map(item =>
-          `<span class="chip" onclick="appendToPairInput('${esc(item.name).replace(/'/g, "\\'")}')"><strong>${esc(item.name)}</strong> <span class="sub">(${item.votes})</span></span>`
-        ).join('')
+      ? rank.slice(0, 10).map((item, idx) => {
+          const sel = isInDraftCast(item.name);
+          const win = idx < slots;
+          return `<span class="chip ${sel ? 'selected' : ''} ${win ? 'winner' : ''}" onclick="togglePersonInCast('${esc(item.name).replace(/'/g, "\\'")}')"><strong>#${idx + 1} ${esc(item.name)}</strong> <span class="sub">(${item.votes})</span></span>`;
+        }).join('')
       : '<span class="sub">Brak głosów na wypchnięcie.</span>';
   }
 
   const vl = document.getElementById('volList');
   vl.innerHTML = s.volunteers.length
     ? s.volunteers.map(v => `
-        <span class="chip ${selectedVols.has(v.guestId) ? 'selected' : ''}" onclick="toggleVolSelect('${esc(v.guestId)}','${esc(v.name)}')">
+        <span class="chip ${isInDraftCast(v.name) ? 'selected' : ''}" onclick="togglePersonInCast('${esc(v.name).replace(/'/g, "\\'")}','${esc(v.guestId)}')">
           <span>${esc(v.name)}</span>
           <span class="x" onclick="event.stopPropagation();post('/api/host/clear_volunteer',{guestId:'${esc(v.guestId)}'})">✕</span>
         </span>
       `).join('')
     : '<span class="sub">Nikt jeszcze się nie zgłosił z telefonu.</span>';
+
+  const agl = document.getElementById('allGuestsList');
+  const allGuests = s.allGuests || [];
+  agl.innerHTML = allGuests.length
+    ? allGuests.map(g => {
+        const sel = isInDraftCast(g.name);
+        return `<span class="chip ${sel ? 'selected' : ''} ${g.shielded ? 'shielded' : ''}" onclick="togglePersonInCast('${esc(g.name).replace(/'/g, "\\'")}','${esc(g.guestId)}')">${esc(g.name)}${g.shielded ? ' 🛡' : ''}${g.pushVotes ? ' · ' + g.pushVotes + ' gł.' : ''}</span>`;
+      }).join('')
+    : '<span class="sub">Brak połączonych gości.</span>';
 
   const rl = document.getElementById('roundsList');
   rl.innerHTML = s.rounds.length
