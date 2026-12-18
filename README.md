@@ -47,6 +47,7 @@ npm install
 npm start          # pełna aplikacja Electron
 npm run server     # sam serwer, bez okna (http://localhost:8080/tv)
 npm run build:css  # po zmianie klas Tailwinda w public/*.html
+npm run build:win-local  # instalator .exe na Linuksie/macOS, bez Wine (wynik w dist/)
 ```
 
 Więcej szczegółów technicznych jest w `HANDOFF_CLAUDE.md`.

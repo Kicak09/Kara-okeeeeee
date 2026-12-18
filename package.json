@@ -9,7 +9,8 @@
     "server": "node server.js",
     "build:css": "tailwindcss -i ./src/tailwind.css -o ./public/tailwind.css --minify",
     "build:win": "npm run build:css && electron-builder --win --publish never",
-    "build:mac": "npm run build:css && electron-builder --mac --publish never"
+    "build:mac": "npm run build:css && electron-builder --mac --publish never",
+    "build:win-local": "npm run build:css && node scripts/build-win-local.js"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
@@ -17,6 +18,7 @@
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3",
     "tailwindcss": "^3.4.19"
   },
   "build": {
@@ -42,7 +44,7 @@
         }
       ],
       "artifactName": "Sala35mm-Setup-${version}.${ext}",
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
