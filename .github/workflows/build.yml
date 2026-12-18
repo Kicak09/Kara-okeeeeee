@@ -2,6 +2,11 @@ name: Build Sala 35mm (.exe & .dmg)
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Zbuduj też wersję na macOS (.dmg)"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -13,7 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # Domyślnie tylko Windows; macOS tylko po zaznaczeniu opcji przy ręcznym uruchomieniu
+        # (minuty na maszynach Mac liczą się w GitHubie ok. 10 razy drożej).
+        os: ${{ fromJSON(inputs.mac && '["windows-latest","macos-latest"]' || '["windows-latest"]') }}
 
     steps:
       - name: Checkout repository
@@ -70,4 +77,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" installers/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Sala Projekcyjna 35mm $GITHUB_REF_NAME" \
-            --notes "Windows: Sala35mm-Setup-*.exe. macOS: plik -arm64.dmg dla Maców z procesorem Apple (M1 i nowsze), -x64.dmg dla starszych Maców z procesorem Intel."
+            --notes "Instalator dla Windows 10 / 11: Sala35mm-Setup-*.exe"

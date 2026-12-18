@@ -1,35 +1,27 @@
 # Sala Projekcyjna 35mm — Video Karaoke
 
-Aplikacja na komputer (Windows i macOS). Komputer podłączony do telewizora pokazuje ekran TV, a goście grają na telefonach w zwykłej przeglądarce. Nie trzeba instalować żadnej aplikacji na telefonach, zakładać kont ani mieć internetu: wystarczy jedna sieć Wi-Fi.
+Aplikacja na komputer z Windowsem (wersję na macOS też da się zbudować). Komputer podłączony do telewizora pokazuje ekran TV, a goście grają na telefonach w zwykłej przeglądarce. Nie trzeba instalować żadnej aplikacji na telefonach, zakładać kont ani mieć internetu: wystarczy jedna sieć Wi-Fi.
 
 ## Jak zdobyć instalator
 
-Instalatory buduje GitHub, nie trzeba mieć ani Windowsa, ani Maca.
+Instalator buduje GitHub, nie trzeba niczego instalować na swoim komputerze.
 
-**Sposób 1, wersja z numerem (polecany):** utwórz tag zaczynający się od `v`, np. `v1.0.0`. Po ok. 10 minutach instalatory pojawią się w zakładce **Releases** repozytorium.
+**Sposób 1, wersja z numerem (polecany):** utwórz tag zaczynający się od `v`, np. `v1.0.0`. Po ok. 5 minutach instalator pojawi się w zakładce **Releases** repozytorium.
 
-**Sposób 2, ręcznie:** zakładka **Actions** → **Build Sala 35mm (.exe & .dmg)** → **Run workflow**. Gotowe pliki są na dole strony uruchomienia, w sekcji **Artifacts** (spakowane w ZIP).
+**Sposób 2, ręcznie:** zakładka **Actions** → **Build Sala 35mm (.exe & .dmg)** → **Run workflow**. Gotowy plik jest na dole strony uruchomienia, w sekcji **Artifacts** (spakowane w ZIP).
 
-Przycisk **Run workflow** pojawia się dopiero, gdy ten kod jest na głównej gałęzi repozytorium.
+Plik do pobrania: **`Sala35mm-Setup-1.0.0.exe`** (Windows 10 / 11).
 
-| Plik | Dla kogo |
-|---|---|
-| `Sala35mm-Setup-1.0.0.exe` | Windows 10 / 11 |
-| `Sala35mm-1.0.0-arm64.dmg` | Mac z procesorem Apple (M1, M2, M3, M4…) |
-| `Sala35mm-1.0.0-x64.dmg` | Starszy Mac z procesorem Intel |
+Wersja na macOS (`.dmg`) buduje się tylko po zaznaczeniu opcji **„Zbuduj też wersję na macOS”** przy ręcznym uruchomieniu (sposób 2).
 
 ## Pierwsze uruchomienie (jednorazowo)
 
-Aplikacja nie ma płatnego certyfikatu Microsoftu ani Apple, więc system przy pierwszym uruchomieniu ostrzeże, że nie zna wydawcy. To normalne.
+Aplikacja nie ma płatnego certyfikatu Microsoftu, więc system przy pierwszym uruchomieniu ostrzeże, że nie zna wydawcy. To normalne.
 
-**Windows:**
 1. Jeśli pojawi się „System Windows ochronił komputer”, kliknij **Więcej informacji** → **Uruchom mimo to**.
 2. Instalator poprosi o zgodę administratora. Jest potrzebna, żeby od razu otworzyć zaporę Windows dla aplikacji. Dzięki temu telefony gości połączą się bez dodatkowych pytań.
 
-**macOS:**
-1. Otwórz plik `.dmg` i przeciągnij aplikację do folderu **Aplikacje**.
-2. Przy pierwszym otwarciu macOS powie, że nie może sprawdzić aplikacji. Kliknij **Gotowe**, wejdź w **Ustawienia systemowe** → **Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**.
-3. Jeśli Mac zapyta o dostęp do sieci lokalnej albo o połączenia przychodzące, kliknij **Zezwól**.
+Na macOS (jeśli kiedyś będzie potrzebny): po pierwszym otwarciu wejdź w **Ustawienia systemowe** → **Prywatność i ochrona** → **Otwórz mimo to**.
 
 ## Jak wygląda wieczór
 
