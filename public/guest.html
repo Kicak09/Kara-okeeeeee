@@ -42,7 +42,7 @@
     color: var(--ink-paper);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    padding: 10px 12px 24px;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .wrap { max-width: 460px; margin: 0 auto; }

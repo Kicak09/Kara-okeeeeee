@@ -3574,11 +3574,25 @@
       const totalMs = startNumber * 1000;
       const startTime = performance.now();
       let lastSec = startNumber + 1;
+      // Token chroni przed odpaleniem zakończenia z poprzedniego (przerwanego) odliczania.
+      const token = (state.countdownToken = (state.countdownToken || 0) + 1);
+      let done = false;
+      function finish() {
+        if (done || token !== state.countdownToken || state.phase !== 'countdown') return;
+        done = true;
+        cancelAnimationFrame(state.countdownAnimFrame);
+        clearTimeout(state.countdownFallbackTimer);
+        onComplete();
+      }
+      // Zabezpieczenie: gdy karta TV jest w tle, przeglądarka dławi requestAnimationFrame
+      // i odliczanie mogłoby utknąć — po czasie odliczania startujemy scenę i tak.
+      clearTimeout(state.countdownFallbackTimer);
+      state.countdownFallbackTimer = setTimeout(finish, totalMs + 600);
 
       function frame(now) {
-        if (state.phase !== 'countdown') return;
+        if (done || token !== state.countdownToken || state.phase !== 'countdown') return;
         const elapsed = now - startTime;
-        if (elapsed >= totalMs) { cancelAnimationFrame(state.countdownAnimFrame); onComplete(); return; }
+        if (elapsed >= totalMs) { finish(); return; }
 
         const w = (canvas.width = window.innerWidth);
         const h = (canvas.height = window.innerHeight);
@@ -3616,6 +3630,9 @@
     function startMainVideoPerformance() {
       state.phase = 'playing';
       state.remainingSeconds = state.durationSeconds;
+      // Natychmiast meldujemy hostowi start projekcji — inaczej przycisk „Pauza” w pilocie
+      // odblokowywał się dopiero po kolejnym cyklicznym raporcie (do ~1 s).
+      setTimeout(() => { if (typeof vkReportStatus === 'function') vkReportStatus(true); }, 0);
 
       if (state.isTestScene) {
         runTestSceneCanvasLoop();
@@ -3682,6 +3699,7 @@
         document.getElementById('hud-pause-label').textContent = 'PAUZA';
         revealHudTemporarily();
       }
+      if (typeof vkReportStatus === 'function') vkReportStatus(true);
     }
 
     function restartCurrentScene() {
@@ -3810,6 +3828,11 @@
       state.phase = 'idle';
       updateStageAvailability();
       if (typeof vkClearScenePreview === 'function') vkClearScenePreview();
+      // Temat i słowa-klucze nie przechodzą do kolejnej sceny: jeśli moduł jest włączony,
+      // losujemy świeże (pułapki dialogu z poprzedniej rundy są już zużyte).
+      if (state.topicEnabled) drawRandomTopic();
+      if (state.keywordsEnabled) drawRandomKeywords();
+      updateStagePromptsUI();
       if (location.protocol !== 'file:' && typeof vkSetPhaseFromTv === 'function' && typeof vkApplyingRemote !== 'undefined' && !vkApplyingRemote && typeof vkWifiState !== 'undefined' && vkWifiState && vkWifiState.phase === 'voting') {
         vkSetPhaseFromTv('foyer');
       }
