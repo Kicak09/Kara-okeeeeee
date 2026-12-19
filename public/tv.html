@@ -300,32 +300,34 @@
 
     /* Tryb pełny (host + telefony): ukrywa przyciski sterujące na ekranie TV */
     body.tv-mode-full .tv-standalone-only { display: none !important; }
-    /* Gdy duży blok tematu/słów jest na ekranie, małe chipy słów w panelu standalone są duplikatem — chowamy je. */
-    #stage-prompts-showcase:not(.hidden) ~ div #keywords-content-area { display: none !important; }
-    /* Niskie ekrany (np. laptop 1280×720 przy skalowaniu 150%): ciaśniejszy panel sceny, żeby mieścił się między paskami. */
-    /* Kolejność w panelu sceny: najpierw to, co widzi publiczność, i główny przycisk akcji;
-       przełączniki modułów i opcje obrazu niżej (na niskim ekranie — po przewinięciu). */
-    #stage-sequence-box:not(.hidden) { display: flex; flex-direction: column; gap: 0.625rem; }
-    #stage-sequence-box > * { margin-top: 0 !important; }
-    #standalone-modules-row { order: 5; }
-    #standalone-options-row { order: 6; }
-    #standalone-remaining-row { order: 7; }
-    @media (max-height: 820px) {
-      #stage-sequence-box:not(.hidden) { gap: 0.4rem; }
-      #stage-topic-big-text { font-size: 1.85rem; line-height: 1.15; }
-      #stage-keywords-big-list > span { font-size: 1.15rem; padding: 0.2rem 0.85rem; }
-      #stage-topic-big-box, #stage-keywords-big-box { padding-top: 0.4rem; padding-bottom: 0.45rem; }
-      #stage-cast-banner { padding-top: 0.35rem; padding-bottom: 0.4rem; margin-bottom: 0.4rem; }
-      #drawn-clip-card { padding-top: 0.4rem; padding-bottom: 0.45rem; }
-      #drawn-clip-title { font-size: 1.75rem; }
-    }
     body:not(.tv-mode-full) .tv-full-only { display: none !important; }
-    body.tv-mode-full #top-toolbar { opacity: 0.14; }
+    /* W trybie pełnym paski znikają całkowicie (brak „duchów” na kurtynie) i pojawiają się po najechaniu myszką */
+    body.tv-mode-full #top-toolbar { opacity: 0; }
     body.tv-mode-full #top-toolbar:hover,
     body.tv-mode-full #top-toolbar:focus-within { opacity: 1; }
-    body.tv-mode-full #bottom-nav-bar { opacity: 0.14; }
+    body.tv-mode-full #bottom-nav-bar { opacity: 0; }
     body.tv-mode-full #bottom-nav-bar:hover,
     body.tv-mode-full #bottom-nav-bar:focus-within { opacity: 1; }
+
+    /* Szuflada „Opcje rundy” w trybie samodzielnym */
+    #standalone-options-drawer > summary { list-style: none; }
+    #standalone-options-drawer > summary::-webkit-details-marker { display: none; }
+    #standalone-options-drawer[open] > summary .drawer-chevron { transform: rotate(180deg); }
+
+    /* Niskie ekrany (np. laptop 1280×720 przy skalowaniu 150%) */
+    @media (max-height: 820px) {
+      #curtain-stage-ui > div { padding-top: 0.9rem; padding-bottom: 0.9rem; }
+      #stage-card-header { padding-bottom: 0.45rem; margin-bottom: 0.55rem; }
+      #stage-cast-banner { padding-top: 0.35rem; padding-bottom: 0.4rem; margin-bottom: 0.55rem; }
+      #stage-sequence-box > * + * { margin-top: 0.55rem; }
+      #drawn-clip-card { padding-top: 0.5rem; padding-bottom: 0.55rem; }
+      #drawn-clip-title { font-size: 2rem; }
+      #stage-prompts-showcase { padding-top: 0.45rem; padding-bottom: 0.5rem; }
+      #stage-topic-big-text { font-size: 1.3rem; line-height: 1.2; }
+      #drawn-time-card > div { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+      #btn-step-draw-clip, #btn-step-draw-time, #btn-step-action { padding-top: 0.65rem; padding-bottom: 0.65rem; }
+      #standalone-options-drawer > summary { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+    }
 
     @keyframes castProgressShrink {
       from { width: 100%; }
@@ -354,9 +356,9 @@
       <span id="wifi-guest-count" class="font-mono-studio text-[11px] text-[#C9A25B] pl-1.5 border-l border-[rgba(243,239,230,0.14)]">0</span>
     </button>
 
-    <!-- Status kontrolera 8BitDo / Gamepad -->
-    <button type="button" id="btn-gamepad-status" onclick="openConfigModal('gamepad')" title="Status pada 8BitDo / Konfiguracja pilota" class="h-9 px-3 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] text-[11px] font-medium uppercase tracking-[0.11em] flex items-center gap-2 transition cursor-pointer">
-      <span id="gamepad-led" class="w-2 h-2 rounded-full bg-[#666057]"></span>
+    <!-- Status kontrolera 8BitDo (widoczny tylko po podłączeniu pada) -->
+    <button type="button" id="btn-gamepad-status" onclick="openConfigModal('gamepad')" title="Status pada 8BitDo / Konfiguracja pilota" class="hidden h-9 px-3 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-emerald-400/40 text-[#F3EFE6] text-[11px] font-medium uppercase tracking-[0.11em] flex items-center gap-2 transition cursor-pointer">
+      <span id="gamepad-led" class="w-2 h-2 rounded-full bg-emerald-400"></span>
       <svg class="w-3.5 h-3.5 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="6" width="20" height="12" rx="3"></rect>
         <line x1="6" y1="12" x2="10" y2="12"></line>
@@ -364,23 +366,7 @@
         <circle cx="15.5" cy="13" r="0.8" fill="currentColor"></circle>
         <circle cx="17.5" cy="11" r="0.8" fill="currentColor"></circle>
       </svg>
-      <span id="gamepad-status-text" class="font-mono-studio text-[11px] hidden lg:inline">8BitDo: Brak</span>
-    </button>
-
-    <!-- Szybki przycisk Muzyki w Poczekalni (Foyer Audio) -->
-    <button type="button" id="btn-foyer-music" onclick="toggleFoyerMusic()" title="Muzyka w Poczekalni (Play/Pause)" class="h-9 px-3 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] text-[11px] font-medium uppercase tracking-[0.11em] flex items-center gap-2 transition cursor-pointer">
-      <svg id="foyer-icon-on" class="w-3.5 h-3.5 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
-      </svg>
-      <svg id="foyer-icon-off" class="hidden w-3.5 h-3.5 text-[#A39B8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
-        <line x1="3" y1="3" x2="21" y2="21"></line>
-      </svg>
-      <span id="foyer-music-status" class="font-mono-studio text-[11px] hidden md:inline">Poczekalnia: Brak</span>
+      <span id="gamepad-status-text" class="font-mono-studio text-[11px] hidden lg:inline">8BitDo: Połączono</span>
     </button>
 
     <!-- Kronika Wieczoru & Gala Złotych Szpul -->
@@ -397,17 +383,8 @@
       <span id="nav-chronicle-badge" class="font-mono-studio text-[11px] text-[#C9A25B] pl-1.5 border-l border-[rgba(243,239,230,0.14)]">0</span>
     </button>
 
-    <!-- Edycja tekstów Slajdu 1 -->
-    <button type="button" id="btn-toggle-edit" onclick="toggleEditMode()" title="Edytuj teksty na Slajdzie 1" class="h-9 px-3 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] text-[11px] font-medium uppercase tracking-[0.11em] flex items-center gap-2 transition cursor-pointer">
-      <svg id="edit-mode-svg" class="w-3.5 h-3.5 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 20h9"></path>
-        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
-      </svg>
-      <span id="edit-mode-label" class="hidden xl:inline">Edytuj teksty</span>
-    </button>
-
-    <!-- Reżyserka i Biblioteka -->
-    <button type="button" onclick="openConfigModal('clips')" title="Reżyserka i Biblioteka (Wideo, Audio, Filtry, 8BitDo)" class="h-9 px-3 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.45)] text-[#F3EFE6] text-[11px] font-medium uppercase tracking-[0.11em] flex items-center gap-2 transition cursor-pointer">
+    <!-- Reżyserka i Ustawienia (klipy, audio, filtry, 8BitDo, tryb TV) -->
+    <button type="button" onclick="openConfigModal('clips')" title="Reżyserka i Ustawienia (Wideo, Audio, Obraz, 8BitDo)" class="h-9 px-3 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.45)] text-[#F3EFE6] text-[11px] font-medium uppercase tracking-[0.11em] flex items-center gap-2 transition cursor-pointer">
       <svg class="w-3.5 h-3.5 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="1"></rect>
         <path d="M7 4v16"></path>
@@ -417,20 +394,6 @@
       </svg>
       <span class="hidden sm:inline">Reżyserka</span>
       <span id="nav-clips-badge" class="font-mono-studio text-[11px] text-[#C9A25B] pl-1.5 border-l border-[rgba(243,239,230,0.14)]">0</span>
-    </button>
-
-    <!-- Efekty dźwiękowe SFX -->
-    <button type="button" id="btn-sfx" onclick="toggleSfx()" title="Efekty dźwiękowe (losowanie, 3-2-1, soundboard)" class="w-9 h-9 rounded-[2px] bg-[#131117]/95 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] flex items-center justify-center transition cursor-pointer">
-      <svg id="sfx-icon-on" class="w-4 h-4 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-      </svg>
-      <svg id="sfx-icon-off" class="hidden w-4 h-4 text-[#A39B8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <line x1="23" y1="9" x2="17" y2="15"></line>
-        <line x1="17" y1="9" x2="23" y2="15"></line>
-      </svg>
     </button>
 
     <!-- Pełny ekran / Minimalizuj -->
@@ -723,12 +686,12 @@
 
         <!-- CENTRALNY PANEL REŻYSERSKI NA KURTYNIE -->
         <div id="curtain-stage-ui" class="absolute inset-0 flex items-center justify-center px-4 sm:px-6 pt-[60px] pb-[72px] pointer-events-auto transition-opacity duration-500">
-          <div class="relative w-full max-w-4xl max-h-full overflow-y-auto studio-scroll bg-[#131117]/95 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-5 py-4 sm:px-8 sm:py-5 text-center shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
+          <div class="relative w-full max-w-3xl max-h-full overflow-y-auto studio-scroll bg-[#131117]/95 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-5 py-5 sm:px-9 sm:py-6 text-center shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
             <span class="vf-mark vf-tl"></span><span class="vf-mark vf-tr"></span>
             <span class="vf-mark vf-bl"></span><span class="vf-mark vf-br"></span>
 
-            <!-- Górna belka panelu: tytuł + Antrakt + Mini Soundboard -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[rgba(243,239,230,0.1)]">
+            <!-- Dyskretny nagłówek karty -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-4 border-b border-[rgba(243,239,230,0.1)]">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono-studio text-[10px] uppercase tracking-[0.22em] text-[#A39B8F]">
                   SALA PROJEKCYJNA 35MM
@@ -736,21 +699,13 @@
                 <span id="tv-active-pair-pill" class="hidden px-2 py-0.5 rounded-[2px] bg-[#C9A25B]/20 border border-[#C9A25B]/50 font-mono-studio text-[10px] text-[#C9A25B]"></span>
                 <span id="tv-curtain-votes-pill" class="hidden px-2 py-0.5 rounded-[2px] bg-emerald-500/15 border border-emerald-400/40 font-mono-studio text-[10px] text-emerald-300"></span>
               </div>
-              <div class="tv-standalone-only flex items-center gap-1.5">
-                <button type="button" onclick="playDrumroll()" title="Werbel (klawisz 1 lub L2)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#A39B8F] hover:text-[#C9A25B] transition cursor-pointer">
-                  Werbel [1]
-                </button>
-                <button type="button" onclick="playFanfareApplause()" title="Fanfary i Oklaski (klawisz 2 lub R2)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#A39B8F] hover:text-[#C9A25B] transition cursor-pointer">
-                  Fanfary [2]
-                </button>
-                <button type="button" onclick="toggleIntermission(true)" title="Tryb Antrakt / Przerwa (Start na padzie)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#36050B] border border-[rgba(201,162,91,0.35)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#C9A25B] transition cursor-pointer">
-                  Antrakt
-                </button>
-              </div>
+              <span class="tv-standalone-only font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#666057]">
+                ROLKI: <span id="stage-remaining-count" class="text-[#C9A25B]">0</span> / <span id="stage-total-count" class="text-[#A39B8F]">0</span>
+              </span>
             </div>
 
             <!-- AKTYWNA OBSADA I ROLE NA SCENIE (widoczna przed startem w obu trybach) -->
-            <div id="stage-cast-banner" class="hidden mb-2.5 rounded-[2px] border border-[rgba(201,162,91,0.45)] bg-[#0A090C]/85 px-4 py-2">
+            <div id="stage-cast-banner" class="hidden mb-4 rounded-[2px] border border-[rgba(201,162,91,0.35)] bg-[#0A090C]/75 px-4 py-2.5">
               <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block mb-1.5">NA SCENIE &bull; KTO KOGO GRA</span>
               <div id="stage-cast-chips" class="flex flex-wrap items-center justify-center gap-2"></div>
             </div>
@@ -761,7 +716,7 @@
                 Biblioteka rolek jest pusta
               </h2>
               <p class="text-sm sm:text-base text-[#A39B8F] max-w-md mx-auto leading-relaxed">
-                Wgraj własne pliki wideo w Reżyserce albo uruchom wbudowaną Próbę Techniczną (15s), aby przetestować salę, filtry i pada 8BitDo.
+                Wgraj własne pliki wideo w Reżyserce albo uruchom wbudowaną Próbę Techniczną (15s), aby przetestować salę.
               </p>
               <div class="flex flex-wrap items-center justify-center gap-3">
                 <button type="button" onclick="openConfigModal('clips')" class="px-6 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs font-semibold uppercase tracking-[0.15em] transition cursor-pointer">
@@ -773,11 +728,11 @@
               </div>
             </div>
 
-            <!-- STAN AKTYWNY: SEKWENCJA A -> B -> C -->
-            <div id="stage-sequence-box" class="hidden space-y-2.5">
+            <!-- STAN AKTYWNY: CZYSTA SEKWENCJA SCENA -> CZAS -> AKCJA -->
+            <div id="stage-sequence-box" class="hidden space-y-3.5">
 
               <!-- EKRAN OCZEKIWANIA W TRYBIE PEŁNYM (gdy host jeszcze nie wylosował sceny) -->
-              <div id="tv-full-waiting" class="tv-full-only py-4 space-y-4">
+              <div id="tv-full-waiting" class="tv-full-only py-5 space-y-4">
                 <span class="font-mono-studio text-xs uppercase tracking-[0.28em] text-[#C9A25B] block">TRYB PEŁNY &bull; STEROWANIE Z REŻYSERKI</span>
                 <h3 class="font-cinema text-4xl sm:text-6xl font-semibold text-[#F3EFE6] leading-tight">
                   Szykujemy kolejną scenę
@@ -788,204 +743,193 @@
                 <div id="tv-full-push-live" class="hidden max-w-xl mx-auto pt-2 text-left"></div>
               </div>
 
-              <!-- KARTA WYLOSOWANEJ ROLKI + PODGLĄD 3s -->
-              <div id="drawn-clip-card" class="hidden border-y border-[rgba(243,239,230,0.14)] bg-[#1B1822]/90 py-2.5 px-4">
-                <div class="flex flex-wrap items-center justify-center gap-2 mb-1">
+              <!-- KARTA WYLOSOWANEJ SCENY — GŁÓWNY BOHATER EKRANU -->
+              <div id="drawn-clip-card" class="hidden border-y border-[rgba(243,239,230,0.14)] bg-[#1B1822]/85 py-3.5 px-5">
+                <div class="flex flex-wrap items-center justify-center gap-2 mb-1.5">
                   <span id="drawn-dubbing-number" class="font-mono-studio text-xs uppercase tracking-[0.2em] text-[#C9A25B] font-semibold">
                     ROLKA #01
                   </span>
                   <span class="text-[#666057]">&bull;</span>
-                  <span id="drawn-cast-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 bg-[#0A090C] border border-[rgba(201,162,91,0.4)] text-[#F3EFE6]">
+                  <span id="drawn-cast-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 bg-[#0A090C] border border-[rgba(201,162,91,0.35)] text-[#F3EFE6]">
                     OBSADA: 2 OS.
                   </span>
                   <span id="drawn-category-badge" class="hidden font-mono-studio text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 bg-[#C9A25B]/20 border border-[#C9A25B]/60 text-[#C9A25B]"></span>
-                  <span class="text-[#666057]">&bull;</span>
-                  <span id="drawn-meta-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.12em] text-[#A39B8F]">
-                    START 00:00 &bull; DŁ. 01:30
-                  </span>
-                  <button type="button" onclick="triggerThreeSecondPreview()" title="Wyciszony 3-sekundowy rzut oka na scenę (Y na padzie)" class="tv-standalone-only ml-1 px-2.5 py-0.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(201,162,91,0.45)] font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#C9A25B] transition cursor-pointer">
-                    Podgląd 3s
-                  </button>
+                  <span id="drawn-meta-badge" class="hidden"></span>
                 </div>
-                <h3 id="drawn-clip-title" class="font-cinema text-3xl sm:text-4xl font-semibold text-[#F3EFE6] leading-tight">
+                <h3 id="drawn-clip-title" class="font-cinema text-3xl sm:text-5xl font-semibold text-[#F3EFE6] leading-tight">
                   Tytuł wylosowanej rolki
                 </h3>
-                <p id="drawn-roles-hint" class="hidden font-mono-studio text-[11px] uppercase tracking-[0.14em] text-[#A39B8F] mt-1"></p>
+                <p id="drawn-roles-hint" class="hidden font-mono-studio text-[11px] uppercase tracking-[0.14em] text-[#A39B8F] mt-1.5"></p>
               </div>
 
-              <!-- DUŻY, CENTRALNY BLOK TEMATU I SŁÓW-KLUCZY (WIDOCZNY Z KANAPY W OBU TRYBACH) -->
-              <div id="stage-prompts-showcase" class="hidden space-y-2">
-                <div id="stage-topic-big-box" class="hidden rounded-[2px] bg-[#0A090C]/90 border border-[rgba(201,162,91,0.45)] px-5 py-2.5">
-                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.28em] text-[#C9A25B] block mb-1">TEMAT SCENY</span>
-                  <p id="stage-topic-big-text" class="font-cinema text-2xl sm:text-4xl font-semibold text-[#F3EFE6] leading-tight"></p>
+              <!-- OPCJONALNY TEMAT I SŁOWA-KLUCZE PRZED STARTEM (ELEGANCKIE, NIE PRZYTŁACZAJĄ FILMU) -->
+              <div id="stage-prompts-showcase" class="hidden rounded-[2px] bg-[#0A090C]/75 border border-[rgba(201,162,91,0.3)] px-5 py-3 space-y-2">
+                <div id="stage-topic-big-box" class="hidden">
+                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#A39B8F] block mb-0.5">TEMAT SCENY</span>
+                  <p id="stage-topic-big-text" class="font-cinema text-xl sm:text-2xl font-medium text-[#F3EFE6] leading-snug"></p>
                 </div>
-                <div id="stage-keywords-big-box" class="hidden rounded-[2px] bg-[#0A090C] border-2 border-[#C9A25B]/75 px-4 py-2.5 shadow-xl">
-                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.26em] text-[#C9A25B] block mb-1.5">SŁOWA-KLUCZE DO WPLECENIA</span>
+                <div id="stage-keywords-big-box" class="hidden pt-1 flex flex-wrap items-center justify-center gap-2">
+                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.2em] text-[#A39B8F]">SŁOWA:</span>
                   <div id="stage-keywords-big-list" class="flex flex-wrap items-center justify-center gap-2"></div>
                 </div>
               </div>
 
-              <!-- STEROWANIE MODUŁAMI TEMATU I 3 SŁÓW (TYLKO TRYB STANDALONE) -->
-              <div id="standalone-modules-row" class="tv-standalone-only grid grid-cols-1 md:grid-cols-2 gap-2.5 text-left">
-                <!-- Temat sceny -->
-                <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <button type="button" onclick="toggleTopicModule()" class="font-mono-studio text-[10px] uppercase tracking-[0.13em] flex items-center gap-2 text-[#F3EFE6] hover:text-[#C9A25B] transition cursor-pointer">
-                      <span id="topic-status-dot" class="w-2 h-2 rounded-full bg-[#666057]"></span>
-                      <span id="topic-toggle-label">Temat sceny: WYŁ.</span>
-                    </button>
-                    <button type="button" id="btn-reroll-topic" onclick="drawRandomTopic()" class="hidden px-2 py-0.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.4)] font-mono-studio text-[9px] uppercase text-[#C9A25B] cursor-pointer">
-                      Losuj
-                    </button>
+              <!-- WYLOSOWANY CZAS WYSTĘPU -->
+              <div id="drawn-time-card" class="hidden flex justify-center">
+                <div class="inline-flex items-baseline gap-3 border border-[rgba(243,239,230,0.14)] bg-[#0A090C]/85 rounded-[2px] px-5 py-2">
+                  <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#A39B8F]">CZAS WYSTĘPU</span>
+                  <div id="drawn-time-value" class="font-mono-studio text-2xl sm:text-3xl font-semibold text-[#C9A25B] tracking-tight">
+                    01:15 <span class="text-xs text-[#A39B8F] font-normal">/ 75 s</span>
                   </div>
-                  <div id="topic-content-area" class="hidden mt-2">
-                    <input id="topic-custom-input" type="text" placeholder="Wpisz lub wylosuj temat..." oninput="updateCustomTopic(this.value)" class="w-full px-2.5 py-1.5 rounded-[2px] bg-[#131117] border border-[rgba(243,239,230,0.14)] focus:border-[#C9A25B] focus:outline-none text-xs text-[#F3EFE6]" />
-                  </div>
-                </div>
-
-                <!-- Wyzwanie: 3 słowa-klucze -->
-                <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <button type="button" onclick="toggleKeywordsModule()" class="font-mono-studio text-[10px] uppercase tracking-[0.13em] flex items-center gap-2 text-[#F3EFE6] hover:text-[#C9A25B] transition cursor-pointer">
-                      <span id="keywords-status-dot" class="w-2 h-2 rounded-full bg-[#666057]"></span>
-                      <span id="keywords-toggle-label">3 słowa-klucze: WYŁ.</span>
-                    </button>
-                    <button type="button" id="btn-reroll-keywords" onclick="drawRandomKeywords()" class="hidden px-2 py-0.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.4)] font-mono-studio text-[9px] uppercase text-[#C9A25B] cursor-pointer">
-                      Losuj 3
-                    </button>
-                  </div>
-                  <div id="keywords-content-area" class="hidden mt-2 flex flex-wrap gap-1.5"></div>
                 </div>
               </div>
 
-              <!-- WYNIK LOSOWANIA CZASU + SUWAK + -10s / +10s -->
-              <div id="drawn-time-card" class="hidden flex flex-col items-center gap-1.5">
-                <div class="w-full max-w-md flex items-center justify-between border border-[rgba(243,239,230,0.14)] bg-[#0A090C]/90 rounded-[2px] px-4 py-1.5">
-                  <div class="text-left flex items-baseline gap-3">
-                    <span class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#A39B8F]">CZAS WYSTĘPU</span>
-                    <div id="drawn-time-value" class="font-mono-studio text-xl sm:text-2xl font-semibold text-[#F3EFE6] tracking-tight">
-                      01:15 <span class="text-xs text-[#A39B8F] font-normal">/ 75 s</span>
-                    </div>
-                  </div>
-                  <div class="tv-standalone-only flex items-center gap-1.5">
-                    <button type="button" onclick="adjustDuration(-10)" title="L1 na padzie" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#F3EFE6] transition cursor-pointer">-10s</button>
-                    <button type="button" onclick="adjustDuration(10)" title="R1 na padzie" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#C9A25B] transition cursor-pointer">+10s</button>
-                  </div>
-                </div>
-                <div class="tv-standalone-only w-full max-w-md flex items-center gap-3 font-mono-studio text-[10px] text-[#A39B8F]">
-                  <span id="slider-min-label">15s</span>
-                  <input id="duration-slider" type="range" min="15" max="120" step="5" value="75" oninput="setDurationSeconds(Number(this.value))" class="studio-slider flex-1">
-                  <span id="slider-max-label">120s</span>
-                </div>
-              </div>
-
-              <!-- PRZYCISKI SEKWENCJI A -> B -> C (TYLKO TRYB STANDALONE) -->
-              <div class="tv-standalone-only flex flex-col items-center gap-2 pt-0.5">
-                <button type="button" id="btn-step-draw-clip" onclick="drawDubbingClip()" class="w-full sm:w-auto min-w-[290px] px-8 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
+              <!-- 1 GŁÓWNY PRZYCISK KROKU (TYLKO TRYB SAMODZIELNY) -->
+              <div class="tv-standalone-only flex flex-col items-center gap-2.5 pt-1">
+                <button type="button" id="btn-step-draw-clip" onclick="drawDubbingClip()" class="w-full sm:w-auto min-w-[290px] px-9 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
                   <span>Losuj rolkę dubbingu</span>
                 </button>
 
-                <button type="button" id="btn-step-draw-time" onclick="drawPerformanceTime()" class="hidden w-full sm:w-auto min-w-[290px] px-8 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
+                <button type="button" id="btn-step-draw-time" onclick="drawPerformanceTime()" class="hidden w-full sm:w-auto min-w-[290px] px-9 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
                   <span>Losuj czas występu</span>
                 </button>
 
-                <button type="button" id="btn-step-action" onclick="startShowSequence()" class="hidden w-full sm:w-auto min-w-[300px] px-9 py-3 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-bold uppercase tracking-[0.2em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
+                <button type="button" id="btn-step-action" onclick="startShowSequence()" class="hidden w-full sm:w-auto min-w-[300px] px-10 py-3.5 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-xs sm:text-sm font-bold uppercase tracking-[0.2em] inline-flex items-center justify-center gap-3 transition-colors cursor-pointer">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                   <span>AKCJA &mdash; ROZSUŃ KURTYNĘ</span>
                 </button>
 
-                <!-- Ręczny wybór konkretnej sceny w trybie Standalone -->
-                <div class="w-full max-w-md flex items-center gap-2">
-                  <select id="standalone-clip-select" onchange="if(this.value)selectSpecificClip(this.value)" title="Wybierz konkretną rolkę ręcznie" class="flex-1 bg-[#0E0C12] border border-[rgba(243,239,230,0.16)] focus:border-[#C9A25B] text-[#F3EFE6] font-mono-studio text-[11px] px-2.5 py-1.5 rounded-[2px] focus:outline-none cursor-pointer">
-                    <option value="">— Lub wybierz konkretną scenę ręcznie —</option>
-                  </select>
-                </div>
-
-                <!-- 3 tryby czasu + ponowne losowanie -->
-                <div class="flex flex-wrap items-center justify-center gap-2 font-mono-studio text-[10px] uppercase tracking-[0.11em]">
-                  <button type="button" id="mode-btn-warmup" onclick="setTimeMode('warmup')" class="px-2.5 py-1 rounded-[2px] border transition cursor-pointer">Rozgrzewka (20–35s)</button>
-                  <button type="button" id="mode-btn-standard" onclick="setTimeMode('standard')" class="px-2.5 py-1 rounded-[2px] border transition cursor-pointer">Standard (45–120s)</button>
-                  <button type="button" id="mode-btn-final" onclick="setTimeMode('final')" class="px-2.5 py-1 rounded-[2px] border transition cursor-pointer">Finał (60–150s)</button>
-                </div>
-
-                <div id="reroll-links-row" class="hidden flex items-center gap-3 font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#A39B8F]">
+                <div id="reroll-links-row" class="hidden flex items-center gap-3 font-mono-studio text-[10px] uppercase tracking-[0.14em] text-[#A39B8F]">
                   <button type="button" onclick="drawDubbingClip()" class="hover:text-[#C9A25B] transition cursor-pointer">Inna rolka</button>
                   <span id="reroll-time-sep" class="hidden text-[#666057]">/</span>
                   <button type="button" id="reroll-time-link" onclick="drawPerformanceTime()" class="hidden hover:text-[#C9A25B] transition cursor-pointer">Inny czas</button>
                 </div>
               </div>
 
-              <!-- Pasek opcji obrazu i zatrzymania na koniec (TYLKO TRYB STANDALONE) -->
-              <div id="standalone-options-row" class="tv-standalone-only pt-2.5 border-t border-[rgba(243,239,230,0.1)] flex flex-wrap items-center justify-between gap-2 text-left">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <select id="curtain-filter-select" onchange="setCinemaFilter(this.value)" title="Filtr kinowy" class="bg-[#1B1822] border border-[rgba(201,162,91,0.35)] text-[#F3EFE6] font-mono-studio text-[10px] px-2 py-1 rounded-[2px] focus:outline-none cursor-pointer"></select>
-                  <button type="button" id="curtain-letterbox-btn" onclick="toggleLetterbox()" class="px-2 py-1 rounded-[2px] border font-mono-studio text-[10px] uppercase transition cursor-pointer">2.39:1 WYŁ</button>
-                  <button type="button" id="curtain-fit-btn" onclick="toggleVideoFit()" class="px-2 py-1 rounded-[2px] border border-[rgba(243,239,230,0.16)] font-mono-studio text-[10px] uppercase text-[#A39B8F] hover:text-[#F3EFE6] transition cursor-pointer">DOPASUJ</button>
+              <!-- WARSTWA 2: ZWIJANA SZUFLADA „OPCJE RUNDY” (TYLKO TRYB SAMODZIELNY, DOMYŚLNIE ZWINIĘTA) -->
+              <details id="standalone-options-drawer" class="tv-standalone-only text-left rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/80">
+                <summary class="px-4 py-2.5 flex items-center justify-between gap-2 font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#A39B8F] hover:text-[#F3EFE6] cursor-pointer select-none">
+                  <span>Opcje rundy &bull; ręczny wybór, temat, słowa, czas, dźwięki</span>
+                  <svg class="drawer-chevron w-3.5 h-3.5 text-[#C9A25B] transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+
+                <div class="px-4 pb-4 pt-3 border-t border-[rgba(243,239,230,0.08)] space-y-3.5">
+                  <!-- Ręczny wybór sceny + Podgląd 3s -->
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="standalone-clip-select" onchange="if(this.value)selectSpecificClip(this.value)" title="Wybierz konkretną rolkę ręcznie" class="flex-1 min-w-[200px] bg-[#131117] border border-[rgba(243,239,230,0.16)] focus:border-[#C9A25B] text-[#F3EFE6] font-mono-studio text-[11px] px-2.5 py-2 rounded-[2px] focus:outline-none cursor-pointer">
+                      <option value="">— Wybierz konkretną scenę ręcznie —</option>
+                    </select>
+                    <button type="button" onclick="triggerThreeSecondPreview()" title="Wyciszony 3-sekundowy rzut oka na scenę (Y na padzie)" class="px-3 py-2 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.4)] font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#C9A25B] transition cursor-pointer">
+                      Podgląd 3s
+                    </button>
+                  </div>
+
+                  <!-- Moduły tematu i 3 słów -->
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div class="rounded-[2px] border border-[rgba(243,239,230,0.1)] bg-[#131117]/90 px-3 py-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="toggleTopicModule()" class="font-mono-studio text-[10px] uppercase tracking-[0.13em] flex items-center gap-2 text-[#F3EFE6] hover:text-[#C9A25B] transition cursor-pointer">
+                          <span id="topic-status-dot" class="w-2 h-2 rounded-full bg-[#666057]"></span>
+                          <span id="topic-toggle-label">Temat sceny: WYŁ.</span>
+                        </button>
+                        <button type="button" id="btn-reroll-topic" onclick="drawRandomTopic()" class="hidden px-2 py-0.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.4)] font-mono-studio text-[9px] uppercase text-[#C9A25B] cursor-pointer">
+                          Losuj
+                        </button>
+                      </div>
+                      <div id="topic-content-area" class="hidden mt-2">
+                        <input id="topic-custom-input" type="text" placeholder="Wpisz lub wylosuj temat..." oninput="updateCustomTopic(this.value)" class="w-full px-2.5 py-1.5 rounded-[2px] bg-[#0A090C] border border-[rgba(243,239,230,0.14)] focus:border-[#C9A25B] focus:outline-none text-xs text-[#F3EFE6]" />
+                      </div>
+                    </div>
+
+                    <div class="rounded-[2px] border border-[rgba(243,239,230,0.1)] bg-[#131117]/90 px-3 py-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="toggleKeywordsModule()" class="font-mono-studio text-[10px] uppercase tracking-[0.13em] flex items-center gap-2 text-[#F3EFE6] hover:text-[#C9A25B] transition cursor-pointer">
+                          <span id="keywords-status-dot" class="w-2 h-2 rounded-full bg-[#666057]"></span>
+                          <span id="keywords-toggle-label">3 słowa-klucze: WYŁ.</span>
+                        </button>
+                        <button type="button" id="btn-reroll-keywords" onclick="drawRandomKeywords()" class="hidden px-2 py-0.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.4)] font-mono-studio text-[9px] uppercase text-[#C9A25B] cursor-pointer">
+                          Losuj 3
+                        </button>
+                      </div>
+                      <div id="keywords-content-area" class="hidden mt-2 flex flex-wrap gap-1.5"></div>
+                    </div>
+                  </div>
+
+                  <!-- Tryb czasu i korekta -->
+                  <div class="space-y-2 pt-1 border-t border-[rgba(243,239,230,0.08)]">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5 font-mono-studio text-[10px] uppercase tracking-[0.1em]">
+                        <button type="button" id="mode-btn-warmup" onclick="setTimeMode('warmup')" class="px-2.5 py-1 rounded-[2px] border transition cursor-pointer">Rozgrzewka (20–35s)</button>
+                        <button type="button" id="mode-btn-standard" onclick="setTimeMode('standard')" class="px-2.5 py-1 rounded-[2px] border transition cursor-pointer">Standard (45–120s)</button>
+                        <button type="button" id="mode-btn-final" onclick="setTimeMode('final')" class="px-2.5 py-1 rounded-[2px] border transition cursor-pointer">Finał (60–150s)</button>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="adjustDuration(-10)" title="L1 na padzie" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#F3EFE6] transition cursor-pointer">-10s</button>
+                        <button type="button" onclick="adjustDuration(10)" title="R1 na padzie" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-xs text-[#C9A25B] transition cursor-pointer">+10s</button>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono-studio text-[10px] text-[#A39B8F]">
+                      <span id="slider-min-label">15s</span>
+                      <input id="duration-slider" type="range" min="15" max="120" step="5" value="75" oninput="setDurationSeconds(Number(this.value))" class="studio-slider flex-1">
+                      <span id="slider-max-label">120s</span>
+                    </div>
+                  </div>
+
+                  <!-- Dźwięki i przerwa -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[rgba(243,239,230,0.08)]">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onclick="playDrumroll()" title="Werbel (klawisz 1 lub L2)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#A39B8F] hover:text-[#C9A25B] transition cursor-pointer">Werbel [1]</button>
+                      <button type="button" onclick="playFanfareApplause()" title="Fanfary i Oklaski (klawisz 2 lub R2)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.12)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#A39B8F] hover:text-[#C9A25B] transition cursor-pointer">Fanfary [2]</button>
+                      <button type="button" onclick="toggleIntermission(true)" title="Tryb Antrakt / Przerwa (Start na padzie)" class="px-2.5 py-1 rounded-[2px] bg-[#1B1822] hover:bg-[#36050B] border border-[rgba(201,162,91,0.35)] font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#C9A25B] transition cursor-pointer">Antrakt</button>
+                    </div>
+                    <button type="button" onclick="openConfigModal('visuals')" class="font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#A39B8F] hover:text-[#C9A25B] transition cursor-pointer">
+                      Obraz i tryb TV &rarr;
+                    </button>
+                  </div>
                 </div>
-
-                <label class="inline-flex items-center gap-2 cursor-pointer font-mono-studio text-[10px] uppercase tracking-[0.11em] text-[#A39B8F] hover:text-[#F3EFE6]">
-                  <input id="hold-end-checkbox" type="checkbox" checked onchange="toggleHoldAtEnd(this.checked)" class="accent-[#C9A25B] w-3.5 h-3.5 cursor-pointer">
-                  <span>Zatrzymaj na koniec</span>
-                </label>
-              </div>
-
-              <p id="standalone-remaining-row" class="tv-standalone-only font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#666057]">
-                POZOSTAŁO NIEGRANYCH ROLEK: <span id="stage-remaining-count" class="text-[#C9A25B]">0</span> / <span id="stage-total-count" class="text-[#A39B8F]">0</span>
-              </p>
+              </details>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- z-40: HUD PROJEKCJI Z AUTO-HIDE + WYRAŹNY BLOK TEMATU I SŁÓW-KLUCZY -->
+      <!-- z-40: MINIMALISTYCZNY HUD PROJEKCJI (FILM NA PIERWSZYM PLANIE) -->
       <div id="live-hud-overlay" class="hidden absolute inset-0 z-40 pointer-events-none">
 
         <!-- Górny lewy: Rolka + Tytuł + Dźwięk (Auto-Hide) -->
-        <div id="hud-top-left-bar" class="hud-autohide-bar absolute top-4 left-5 flex flex-wrap items-center gap-3 bg-[#131117]/92 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-4 py-2 shadow-2xl pointer-events-auto max-w-[65vw]">
-          <span id="hud-dubbing-badge" class="font-mono-studio text-xs uppercase tracking-[0.16em] text-[#C9A25B] font-semibold">ROLKA #01</span>
-          <span id="hud-movie-title" class="font-cinema text-lg sm:text-xl font-semibold text-[#F3EFE6] max-w-[28vw] truncate">Tytuł rolki</span>
+        <div id="hud-top-left-bar" class="hud-autohide-bar absolute top-4 left-5 flex flex-wrap items-center gap-2.5 bg-[#0A090C]/75 backdrop-blur-sm border border-[rgba(243,239,230,0.12)] rounded-[2px] px-3.5 py-1.5 shadow-xl pointer-events-auto max-w-[60vw]">
+          <span id="hud-dubbing-badge" class="font-mono-studio text-[11px] uppercase tracking-[0.16em] text-[#C9A25B] font-semibold">ROLKA #01</span>
+          <span id="hud-movie-title" class="font-cinema text-base sm:text-lg font-medium text-[#F3EFE6] max-w-[26vw] truncate">Tytuł rolki</span>
 
-          <button type="button" id="hud-mute-btn" onclick="toggleVideoMute()" title="Wycisz / Dźwięk oryginału (M)" class="ml-1 px-3 py-1.5 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(243,239,230,0.16)] font-mono-studio text-[11px] uppercase tracking-[0.12em] text-[#F3EFE6] flex items-center gap-1.5 transition cursor-pointer">
+          <button type="button" id="hud-mute-btn" onclick="toggleVideoMute()" title="Wycisz / Dźwięk oryginału (M)" class="ml-1 px-2.5 py-1 rounded-[2px] bg-[#1B1822]/90 hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] font-mono-studio text-[10px] uppercase tracking-[0.12em] text-[#F3EFE6] flex items-center gap-1.5 transition cursor-pointer">
             <span id="hud-mute-label">WYCISZONY</span>
           </button>
         </div>
 
-        <!-- Górny prawy: Licznik (zawsze widoczny) + kontrolki (Auto-Hide) -->
-        <div class="absolute top-4 right-5 flex flex-col items-end gap-2 pointer-events-none">
-          <div id="hud-timer-box" class="hidden bg-[#131117]/88 border border-[rgba(201,162,91,0.4)] rounded-[2px] px-4 py-2 shadow-xl flex items-baseline gap-3 pointer-events-auto">
-            <span id="hud-timer-mode-label" class="font-mono-studio text-[10px] uppercase tracking-[0.18em] text-[#A39B8F]">CZAS</span>
-            <span id="hud-timer-display" class="font-mono-studio text-3xl sm:text-4xl font-semibold text-[#F3EFE6] leading-none tracking-tight">01:15</span>
-          </div>
-
-          <div id="hud-top-right-controls" class="hud-autohide-bar flex flex-wrap items-center justify-end gap-1.5 pointer-events-auto">
-            <button type="button" id="hud-fit-btn" onclick="toggleVideoFit()" title="Dopasuj / Wypełnij" class="h-8 px-2.5 rounded-[2px] bg-[#131117]/92 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.16)] font-mono-studio text-[10px] uppercase text-[#F3EFE6] transition cursor-pointer">DOPASUJ</button>
-            <button type="button" id="hud-letterbox-btn" onclick="toggleLetterbox()" title="Maska 2.39:1 (L)" class="h-8 px-2.5 rounded-[2px] bg-[#131117]/92 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.16)] font-mono-studio text-[10px] uppercase text-[#F3EFE6] transition cursor-pointer">2.39:1</button>
-            <div class="h-8 px-2.5 rounded-[2px] bg-[#131117]/92 border border-[rgba(201,162,91,0.35)] flex items-center gap-1.5">
-              <select id="hud-filter-select" onchange="setCinemaFilter(this.value)" title="Zmień filtr kinowy (L1/R1)" class="bg-transparent text-[#F3EFE6] font-mono-studio text-[10px] focus:outline-none cursor-pointer"></select>
-            </div>
+        <!-- Górny prawy: Tylko dyskretny licznik czasu -->
+        <div class="absolute top-4 right-5 pointer-events-none">
+          <div id="hud-timer-box" class="hidden bg-[#0A090C]/62 backdrop-blur-sm border border-[rgba(243,239,230,0.14)] rounded-[2px] px-3.5 py-1.5 shadow-lg flex items-baseline gap-2.5 pointer-events-auto">
+            <span id="hud-timer-mode-label" class="font-mono-studio text-[9px] uppercase tracking-[0.18em] text-[#A39B8F]">CZAS</span>
+            <span id="hud-timer-display" class="font-mono-studio text-2xl sm:text-3xl font-semibold text-[#F3EFE6] leading-none tracking-tight">01:15</span>
           </div>
         </div>
 
-        <!-- DUŻY, CENTRALNY BLOK PRZYPOMNIENIA TEMATU I SŁÓW-KLUCZY (KLIKNIJ ABY ZWINĄĆ) -->
-        <button type="button" id="hud-prompt-reminder" onclick="togglePromptReminderVisibility()" title="Kliknij, aby zwinąć/rozwinąć temat i słowa-klucze" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 max-w-[92vw] text-center bg-[#0A090C]/88 hover:bg-[#131117]/95 border-2 border-[rgba(201,162,91,0.65)] rounded-[2px] px-6 py-3.5 shadow-[0_18px_48px_rgba(0,0,0,0.92)] backdrop-blur-md pointer-events-auto transition cursor-pointer">
-          <div id="hud-prompt-content" class="flex flex-col items-center gap-2"></div>
+        <!-- DYSKRETNY, 1-LINIJKOWY PASEK TEMATU I SŁÓW PRZY DOLNEJ KRAWĘDZI (KLIKNIJ ABY UKRYĆ) -->
+        <button type="button" id="hud-prompt-reminder" onclick="togglePromptReminderVisibility()" title="Kliknij, aby ukryć lub pokazać dyskretne przypomnienie tematu i słów" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[84vw] bg-[#0A090C]/55 hover:bg-[#0A090C]/80 border border-[rgba(243,239,230,0.12)] rounded-full px-4 py-1.5 backdrop-blur-sm pointer-events-auto transition cursor-pointer">
+          <div id="hud-prompt-content" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs"></div>
         </button>
 
-        <!-- Dolny lewy: Pauza, Od początku, Soundboard, Zakończ (Auto-Hide) -->
-        <div id="hud-bottom-left-bar" class="hud-autohide-bar absolute bottom-4 left-5 flex flex-wrap items-center gap-2 pointer-events-auto">
-          <button type="button" id="hud-pause-btn" onclick="togglePausePerformance()" title="Pauza / Wznów (Spacja)" class="hidden h-9 px-3.5 rounded-[2px] bg-[#131117]/94 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.2)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase tracking-[0.12em] flex items-center gap-2 shadow-xl transition cursor-pointer">
+        <!-- Dolny lewy: Pauza, Od początku, Zakończ (Auto-Hide, tylko na ruch myszą) -->
+        <div id="hud-bottom-left-bar" class="hud-autohide-bar absolute bottom-3 left-5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          <button type="button" id="hud-pause-btn" onclick="togglePausePerformance()" title="Pauza / Wznów (Spacja)" class="hidden h-8 px-3 rounded-[2px] bg-[#0A090C]/78 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.16)] text-[#F3EFE6] font-mono-studio text-[10px] uppercase tracking-[0.12em] flex items-center gap-1.5 shadow-lg transition cursor-pointer">
             <span id="hud-pause-label">PAUZA</span>
           </button>
 
-          <button type="button" id="hud-restart-btn" onclick="restartCurrentScene()" title="Od początku (R)" class="hidden h-9 px-3.5 rounded-[2px] bg-[#131117]/94 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.2)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase tracking-[0.12em] flex items-center gap-2 shadow-xl transition cursor-pointer">
+          <button type="button" id="hud-restart-btn" onclick="restartCurrentScene()" title="Od początku (R)" class="hidden h-8 px-3 rounded-[2px] bg-[#0A090C]/78 hover:bg-[#1B1822] border border-[rgba(243,239,230,0.16)] text-[#F3EFE6] font-mono-studio text-[10px] uppercase tracking-[0.12em] flex items-center gap-1.5 shadow-lg transition cursor-pointer">
             <span>OD POCZĄTKU</span>
           </button>
 
-          <button type="button" onclick="playFanfareApplause()" title="Fanfary i Oklaski (2 / R2)" class="h-9 px-3 rounded-[2px] bg-[#131117]/94 hover:bg-[#1B1822] border border-[rgba(201,162,91,0.35)] text-[#C9A25B] font-mono-studio text-[11px] uppercase tracking-[0.12em] transition cursor-pointer">
-            FANFARY
-          </button>
-
-          <button type="button" onclick="finishPerformance(false)" title="Zakończ i zasuń kurtynę (X / Backspace / Select)" class="h-9 px-3.5 rounded-[2px] bg-[#131117]/94 hover:bg-[#610B17] border border-[rgba(138,18,36,0.75)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase tracking-[0.12em] transition cursor-pointer">
+          <button type="button" onclick="finishPerformance(false)" title="Zakończ i zasuń kurtynę (X / Backspace / Select)" class="h-8 px-3 rounded-[2px] bg-[#0A090C]/78 hover:bg-[#610B17] border border-[rgba(138,18,36,0.65)] text-[#F3EFE6] font-mono-studio text-[10px] uppercase tracking-[0.12em] transition cursor-pointer">
             ZAKOŃCZ [X]
           </button>
         </div>
@@ -1129,6 +1073,15 @@
               <p class="text-xs text-[#A39B8F] mt-0.5">Każdy utwór ma indywidualny suwak głośności (0–150%) do wyrównania poziomu różnych plików MP3.</p>
             </div>
             <div class="flex items-center gap-2">
+              <button type="button" id="btn-foyer-music" onclick="toggleFoyerMusic()" title="Muzyka w Poczekalni (Play/Pause)" class="px-3 py-2 rounded-[2px] bg-[#1B1822] hover:bg-[#262230] border border-[rgba(201,162,91,0.35)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase flex items-center gap-2 cursor-pointer">
+                <svg id="foyer-icon-on" class="w-3.5 h-3.5 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                <svg id="foyer-icon-off" class="hidden w-3.5 h-3.5 text-[#A39B8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle><line x1="3" y1="3" x2="21" y2="21"></line>
+                </svg>
+                <span id="foyer-music-status">Poczekalnia: Brak</span>
+              </button>
               <button type="button" onclick="clearAllFoyerTracks()" class="px-3 py-2 rounded-[2px] bg-[#1B1822] hover:bg-[#36050B] border border-[rgba(138,18,36,0.5)] text-[#F3EFE6] font-mono-studio text-[11px] uppercase cursor-pointer">Wyczyść</button>
               <label for="modal-audio-input" class="cursor-pointer px-4 py-2 rounded-[2px] bg-[#C9A25B] hover:bg-[#E0BD79] text-[#0A090C] font-mono-studio text-[11px] font-semibold uppercase">Dodaj pliki audio</label>
               <input id="modal-audio-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" multiple class="hidden" onchange="handleAudioUpload(event)">
@@ -1195,11 +1148,36 @@
               </div>
             </div>
 
-            <!-- Tryb Spokojny (Dostępność) -->
-            <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(201,162,91,0.3)] p-4 flex items-center justify-between gap-3 md:col-span-2">
+            <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.12)] p-4 flex items-center justify-between gap-3">
               <div>
-                <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-[#F3EFE6]">Tryb spokojny (Dostępność — bez migotania i pulsowania)</h4>
-                <p class="text-xs text-[#A39B8F] mt-0.5">Wyłącza migotanie taśmy podczas odliczania 3–2–1, pulsowanie poświaty końcowej i mruganie znaku zmiany rolki.</p>
+                <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-[#F3EFE6]">Koniec sceny &amp; Efekty SFX</h4>
+                <p class="text-xs text-[#A39B8F] mt-0.5">Stop-klatka po 00:00 oraz dźwięki losowania, 3–2–1 i fanfar.</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <label class="inline-flex items-center gap-2 cursor-pointer font-mono-studio text-[10px] uppercase tracking-[0.1em] text-[#F3EFE6]">
+                  <input id="hold-end-checkbox" type="checkbox" checked onchange="toggleHoldAtEnd(this.checked)" class="accent-[#C9A25B] w-3.5 h-3.5 cursor-pointer">
+                  <span>Stop-klatka</span>
+                </label>
+                <button type="button" id="btn-sfx" onclick="toggleSfx()" title="Efekty dźwiękowe (losowanie, 3-2-1, soundboard)" class="h-8 px-2.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] font-mono-studio text-[10px] uppercase flex items-center gap-1.5 transition cursor-pointer">
+                  <svg id="sfx-icon-on" class="w-3.5 h-3.5 text-[#C9A25B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                  <svg id="sfx-icon-off" class="hidden w-3.5 h-3.5 text-[#A39B8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                  </svg>
+                  <span>SFX</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tryb Spokojny (Dostępność) -->
+            <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(201,162,91,0.3)] p-4 flex items-center justify-between gap-3">
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-[#F3EFE6]">Tryb spokojny (bez migotania)</h4>
+                <p class="text-xs text-[#A39B8F] mt-0.5">Wyłącza migotanie taśmy przy 3–2–1 i pulsowanie na końcu sceny.</p>
               </div>
               <button type="button" id="modal-calm-btn" onclick="toggleCalmMode()" class="px-3.5 py-2 rounded-[2px] border border-[rgba(243,239,230,0.16)] font-mono-studio text-[11px] uppercase text-[#A39B8F] shrink-0 cursor-pointer">WYŁĄCZONY</button>
             </div>
@@ -1214,7 +1192,7 @@
             <div id="filters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
           </div>
 
-          <!-- Czołówka odliczania + Reset tekstów -->
+          <!-- Czołówka odliczania + Teksty slajdu 1 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[rgba(243,239,230,0.1)]">
             <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.12)] p-4 flex flex-col justify-between gap-3">
               <div>
@@ -1231,10 +1209,14 @@
             <div class="rounded-[2px] bg-[#1B1822] border border-[rgba(243,239,230,0.12)] p-4 flex flex-col justify-between gap-3">
               <div>
                 <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-[#F3EFE6]">Teksty Slajdu 1 (Instrukcja)</h4>
-                <p class="text-xs text-[#A39B8F] mt-1">Przywróć domyślne nagłówki i opis trzech kroków seansu.</p>
+                <p class="text-xs text-[#A39B8F] mt-1">Edytuj albo przywróć domyślne nagłówki na ekranie instrukcji.</p>
               </div>
-              <div>
-                <button type="button" onclick="resetEditableTexts()" class="px-3 py-1.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] font-mono-studio text-[10px] uppercase cursor-pointer">Przywróć domyślne teksty</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-toggle-edit" onclick="closeConfigModal(); goToSlide(0); toggleEditMode();" class="px-3 py-1.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(201,162,91,0.4)] text-[#C9A25B] font-mono-studio text-[10px] uppercase inline-flex items-center gap-1.5 cursor-pointer">
+                  <svg id="edit-mode-svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
+                  <span id="edit-mode-label">Edytuj teksty</span>
+                </button>
+                <button type="button" onclick="resetEditableTexts()" class="px-3 py-1.5 rounded-[2px] bg-[#131117] hover:bg-[#262230] border border-[rgba(243,239,230,0.14)] text-[#F3EFE6] font-mono-studio text-[10px] uppercase cursor-pointer">Przywróć domyślne</button>
               </div>
             </div>
           </div>
@@ -1988,17 +1970,19 @@
     function updateGamepadStatusUI(connected, name) {
       state.gamepadConnected = connected;
       state.gamepadName = name || '';
+      const btn = document.getElementById('btn-gamepad-status');
       const led = document.getElementById('gamepad-led');
       const text = document.getElementById('gamepad-status-text');
       const modalName = document.getElementById('gp-modal-name');
+      if (btn) btn.classList.toggle('hidden', !connected);
       if (connected) {
-        led.className = "w-2 h-2 rounded-full bg-emerald-400";
-        text.textContent = "8BitDo: Połączono";
-        modalName.textContent = name || "Kontroler USB/Bluetooth aktywny";
+        if (led) led.className = "w-2 h-2 rounded-full bg-emerald-400";
+        if (text) text.textContent = "8BitDo: Połączono";
+        if (modalName) modalName.textContent = name || "Kontroler USB/Bluetooth aktywny";
       } else {
-        led.className = "w-2 h-2 rounded-full bg-[#666057]";
-        text.textContent = "8BitDo: Brak";
-        modalName.textContent = "Nie wykryto — naciśnij dowolny przycisk na padzie 8BitDo";
+        if (led) led.className = "w-2 h-2 rounded-full bg-[#666057]";
+        if (text) text.textContent = "8BitDo: Brak";
+        if (modalName) modalName.textContent = "Nie wykryto — naciśnij dowolny przycisk na padzie 8BitDo";
       }
     }
 
@@ -2113,11 +2097,11 @@
     function initVisualPreferences() {
       const curtainSel = document.getElementById('curtain-filter-select');
       const hudSel = document.getElementById('hud-filter-select');
-      curtainSel.innerHTML = '';
-      hudSel.innerHTML = '';
+      if (curtainSel) curtainSel.innerHTML = '';
+      if (hudSel) hudSel.innerHTML = '';
 
       CINEMA_FILTERS.forEach((f) => {
-        [curtainSel, hudSel].forEach((sel) => {
+        [curtainSel, hudSel].filter(Boolean).forEach((sel) => {
           const opt = document.createElement('option');
           opt.value = f.id;
           opt.textContent = f.name;
@@ -2214,9 +2198,12 @@
         if (el) el.style.opacity = String(val);
       });
 
-      document.getElementById('curtain-filter-select').value = preset.id;
-      document.getElementById('hud-filter-select').value = preset.id;
-      document.getElementById('modal-active-filter-badge').textContent = `AKTYWNY: ${preset.name.toUpperCase()}`;
+      const cSel = document.getElementById('curtain-filter-select');
+      const hSel = document.getElementById('hud-filter-select');
+      if (cSel) cSel.value = preset.id;
+      if (hSel) hSel.value = preset.id;
+      const badge = document.getElementById('modal-active-filter-badge');
+      if (badge) badge.textContent = `AKTYWNY: ${preset.name.toUpperCase()}`;
       renderFiltersGrid();
       if (notify) showToast(`Filtr: ${preset.name}`);
     }
@@ -2236,11 +2223,13 @@
       const cBtn = document.getElementById('curtain-letterbox-btn');
       const mBtn = document.getElementById('modal-letterbox-btn');
       const hBtn = document.getElementById('hud-letterbox-btn');
-      cBtn.textContent = active ? '2.39:1 WŁ' : '2.39:1 WYŁ'; cBtn.className = active ? clsOn : clsOff;
-      mBtn.textContent = active ? '2.39:1 WŁ' : '2.39:1 WYŁ'; mBtn.className = active ? clsOn : clsOff;
-      hBtn.className = active
-        ? "h-8 px-2.5 rounded-[2px] bg-[#C9A25B]/20 border border-[#C9A25B] font-mono-studio text-[10px] uppercase text-[#C9A25B] cursor-pointer"
-        : "h-8 px-2.5 rounded-[2px] bg-[#131117]/92 border border-[rgba(243,239,230,0.16)] font-mono-studio text-[10px] uppercase text-[#F3EFE6] cursor-pointer";
+      if (cBtn) { cBtn.textContent = active ? '2.39:1 WŁ' : '2.39:1 WYŁ'; cBtn.className = active ? clsOn : clsOff; }
+      if (mBtn) { mBtn.textContent = active ? '2.39:1 WŁ' : '2.39:1 WYŁ'; mBtn.className = active ? clsOn : clsOff; }
+      if (hBtn) {
+        hBtn.className = active
+          ? "h-8 px-2.5 rounded-[2px] bg-[#C9A25B]/20 border border-[#C9A25B] font-mono-studio text-[10px] uppercase text-[#C9A25B] cursor-pointer"
+          : "h-8 px-2.5 rounded-[2px] bg-[#131117]/92 border border-[rgba(243,239,230,0.16)] font-mono-studio text-[10px] uppercase text-[#F3EFE6] cursor-pointer";
+      }
     }
 
     function toggleVideoFit() {
@@ -2255,9 +2244,12 @@
       vid.classList.toggle('object-contain', state.videoFit === 'contain');
       vid.classList.toggle('object-cover', state.videoFit === 'cover');
       const label = state.videoFit === 'cover' ? 'WYPEŁNIJ' : 'DOPASUJ';
-      document.getElementById('curtain-fit-btn').textContent = label;
-      document.getElementById('hud-fit-btn').textContent = label;
-      document.getElementById('modal-fit-btn').textContent = label;
+      const cFit = document.getElementById('curtain-fit-btn');
+      const hFit = document.getElementById('hud-fit-btn');
+      const mFit = document.getElementById('modal-fit-btn');
+      if (cFit) cFit.textContent = label;
+      if (hFit) hFit.textContent = label;
+      if (mFit) mFit.textContent = label;
     }
 
     function setGrainLevel(level) {
@@ -2554,7 +2546,7 @@
         kwBox.classList.toggle('hidden', !hasKw);
         if (hasKw) {
           kwList.innerHTML = state.currentKeywords.map(w =>
-            `<span class="font-mono-studio text-base sm:text-2xl font-bold px-4 py-1.5 rounded-[2px] bg-[#C9A25B] text-[#0A090C] tracking-[0.08em] uppercase shadow">${escapeHtml(w)}</span>`
+            `<span class="font-mono-studio text-xs sm:text-sm font-semibold px-3 py-1 rounded-[2px] bg-[#1B1822] border border-[#C9A25B]/60 text-[#E6C783] tracking-[0.1em] uppercase">${escapeHtml(w)}</span>`
           ).join('');
         }
       }
@@ -2619,29 +2611,25 @@
       }
       btn.classList.remove('hidden');
       if (state.promptReminderCollapsed) {
-        content.innerHTML = '<span class="font-mono-studio text-xs uppercase tracking-[0.16em] text-[#C9A25B]">Pokaż temat i słowa-klucze</span>';
+        content.innerHTML = '<span class="font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#A39B8F]">Pokaż temat</span>';
         return;
       }
-      const blocks = [];
+      // Bardzo dyskretny, 1-linijkowy pasek na samym dole filmu — film zawsze jest głównym bohaterem.
+      const parts = [];
       if (hasTopic) {
-        blocks.push(
-          `<div class="leading-tight">` +
-          `<span class="font-mono-studio text-[10px] uppercase tracking-[0.24em] text-[#C9A25B] block mb-0.5">TEMAT SCENY</span>` +
-          `<span class="font-cinema text-2xl sm:text-4xl font-semibold text-[#F3EFE6]">${escapeHtml(state.currentTopic)}</span>` +
-          `</div>`
-        );
+        parts.push(`<span class="text-[#F3EFE6]/85 font-sans text-xs sm:text-[13px] truncate max-w-[46vw]">${escapeHtml(state.currentTopic)}</span>`);
+      }
+      if (hasTopic && hasKw) {
+        parts.push(`<span class="text-[#666057]">|</span>`);
       }
       if (hasKw) {
-        blocks.push(
-          `<div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">` +
-          `<span class="font-mono-studio text-[10px] uppercase tracking-[0.2em] text-[#A39B8F] mr-1">SŁOWA:</span>` +
-          state.currentKeywords.map(w =>
-            `<span class="font-mono-studio text-sm sm:text-lg font-bold px-3 py-1 rounded-[2px] bg-[#C9A25B] text-[#0A090C] uppercase tracking-[0.06em]">${escapeHtml(w)}</span>`
-          ).join('') +
-          `</div>`
+        parts.push(
+          `<span class="font-mono-studio text-[11px] uppercase tracking-[0.1em] text-[#C9A25B]">` +
+          state.currentKeywords.map(w => escapeHtml(w)).join(' &middot; ') +
+          `</span>`
         );
       }
-      content.innerHTML = blocks.join('');
+      content.innerHTML = parts.join('');
     }
 
     function togglePromptReminderVisibility() {
@@ -3213,7 +3201,8 @@
       }
       const rolesEl = document.getElementById('drawn-roles-hint');
       if (rolesEl) {
-        if (clip.roles) {
+        const castHasRoles = typeof vkWifiState !== 'undefined' && vkWifiState && Array.isArray(vkWifiState.activeCast) && vkWifiState.activeCast.some(m => m && m.role);
+        if (clip.roles && !castHasRoles) {
           rolesEl.textContent = 'ROLE: ' + clip.roles;
           rolesEl.classList.remove('hidden');
         } else {
@@ -3671,7 +3660,12 @@
       document.getElementById('live-progress-wrap').classList.remove('hidden');
       document.getElementById('live-progress-bar').style.width = '100%';
       updateHudTimerDisplay(state.remainingSeconds);
-      revealHudTemporarily();
+      if (state.viewMode === 'full') {
+        document.getElementById('live-hud-overlay').classList.add('hud-idle');
+        document.getElementById('projection-stage').classList.add('cursor-hidden');
+      } else {
+        revealHudTemporarily();
+      }
 
       clearInterval(state.timerInterval);
       state.timerInterval = setInterval(() => {
@@ -4204,6 +4198,8 @@
         return;
       }
       box.classList.remove('hidden');
+      const pairPill = document.getElementById('tv-active-pair-pill');
+      if (pairPill) pairPill.classList.add('hidden');
       chips.innerHTML = cast.map((m, idx) => `
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[2px] bg-[#131117] border border-[rgba(201,162,91,0.55)]">
           <span class="font-cinema text-xl sm:text-2xl font-semibold text-[#F3EFE6]">${escapeHtml(m.name)}</span>
@@ -4563,9 +4559,15 @@
         if (hp && s.hostPin) hp.textContent = 'PIN: ' + s.hostPin;
 
         const pairPill = document.getElementById('tv-active-pair-pill');
+        const castBanner = document.getElementById('stage-cast-banner');
+        const castBannerShown = castBanner && !castBanner.classList.contains('hidden');
         if (pairPill) {
-          if (s.activePair) { pairPill.textContent = s.activePair; pairPill.classList.remove('hidden'); }
+          if (s.activePair && !castBannerShown) { pairPill.textContent = s.activePair; pairPill.classList.remove('hidden'); }
           else pairPill.classList.add('hidden');
+        }
+        const rolesEl = document.getElementById('drawn-roles-hint');
+        if (rolesEl && Array.isArray(s.activeCast) && s.activeCast.some(m => m && m.role)) {
+          rolesEl.classList.add('hidden');
         }
         const vc = s.currentRoundVoteCount || 0;
         const gc = Math.max(s.guestCount || 0, vc);
@@ -4713,6 +4715,15 @@
     window.closeAwardsGala = function() {
       const r = _origCloseGala.apply(this, arguments);
       if (location.protocol !== 'file:' && !vkApplyingRemote && vkWifiState && vkWifiState.phase === 'gala') vkSetPhaseFromTv('foyer');
+      return r;
+    };
+
+    if (location.protocol !== 'file:') vkLive.start();
+  </script>
+
+</body>
+</html>
+le:' && !vkApplyingRemote && vkWifiState && vkWifiState.phase === 'gala') vkSetPhaseFromTv('foyer');
       return r;
     };
 
