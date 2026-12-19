@@ -2161,10 +2161,12 @@
     function openGuestGuideModal() {
       const m = document.getElementById('guest-guide-modal');
       if (m) m.classList.remove('hidden');
+      if (typeof vkReportStatus === 'function') vkReportStatus(true);
     }
     function closeGuestGuideModal() {
       const m = document.getElementById('guest-guide-modal');
       if (m) m.classList.add('hidden');
+      if (typeof vkReportStatus === 'function') vkReportStatus(true);
     }
 
     function setCinemaFilter(filterId) { applyCinemaFilter(filterId, true); }
@@ -4252,8 +4254,29 @@
     /* ---- Pilot TV: komendy z telefonu prowadzącego ---- */
     let vkLastPair = null;
     let vkAnnounceTimer = null;
+    let vkAnnounceKind = '';
 
-    function vkAnnounce({ kicker = '', title = '', sub = '', list = [], seconds = 8 }) {
+    function vkIsVisible(id) {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    }
+
+    function vkCloseAllOverlays() {
+      if (vkIsVisible('wifi-qr-modal')) closeWifiQrModal();
+      if (vkIsVisible('guest-guide-modal')) closeGuestGuideModal();
+      if (vkIsVisible('tv-announce')) {
+        clearTimeout(vkAnnounceTimer);
+        vkAnnounceKind = '';
+        document.getElementById('tv-announce').classList.add('hidden');
+      }
+      if (vkIsVisible('cast-intro-overlay')) hideCastIntroOverlay();
+    }
+
+    function vkAnnounce({ kicker = '', title = '', sub = '', list = [], seconds = 8, kind = 'msg' }) {
+      if (vkIsVisible('wifi-qr-modal')) closeWifiQrModal();
+      if (vkIsVisible('guest-guide-modal')) closeGuestGuideModal();
+      if (vkIsVisible('cast-intro-overlay')) hideCastIntroOverlay();
+      vkAnnounceKind = kind;
       const box = document.getElementById('tv-announce');
       document.getElementById('tv-announce-kicker').textContent = kicker;
       document.getElementById('tv-announce-title').textContent = title;
@@ -4268,30 +4291,35 @@
     }
     function vkHideAnnounce() {
       clearTimeout(vkAnnounceTimer);
-      document.getElementById('tv-announce').classList.add('hidden');
+      vkAnnounceKind = '';
+      const el = document.getElementById('tv-announce');
+      if (el) el.classList.add('hidden');
       vkReportStatus(true);
     }
 
     function vkShowRoundResult() {
+      if (vkIsVisible('tv-announce') && vkAnnounceKind === 'result') { vkHideAnnounce(); return; }
       const s = vkWifiState || {};
       const r = (s.rounds || []).find(x => x.id === s.currentRoundId);
       if (!r) { showToast('Brak aktywnej rundy do pokazania'); return; }
       const stars = r.voteCount ? r.avgStars.toFixed(2).replace('.', ',') : '–';
       const stamps = Object.entries(r.stamps || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} × ${v}`);
-      vkAnnounce({ kicker: `WYNIK RUNDY #${r.num}`, title: r.pair, sub: `Ocena publiczności: ${stars} / 5  ·  głosów: ${r.voteCount}`, list: stamps, seconds: 12 });
+      vkAnnounce({ kind: 'result', kicker: `WYNIK RUNDY #${r.num}`, title: r.pair, sub: `Ocena publiczności: ${stars} / 5  ·  głosów: ${r.voteCount}`, list: stamps, seconds: 12 });
       playFanfareApplause();
     }
 
     function vkShowPushRanking() {
+      if (vkIsVisible('tv-announce') && vkAnnounceKind === 'push') { vkHideAnnounce(); return; }
       const rank = (vkWifiState && vkWifiState.pushRanking) || [];
       const slots = (vkWifiState && vkWifiState.pushSlots) || 2;
       if (!rank.length) {
-        vkAnnounce({ kicker: 'ZŁOŚLIWE WYPCHNIĘCIE', title: 'Brak głosów', sub: 'Głosujcie na telefonach, kogo wypchnąć na scenę', seconds: 6 });
+        vkAnnounce({ kind: 'push', kicker: 'ZŁOŚLIWE WYPCHNIĘCIE', title: 'Brak głosów', sub: 'Głosujcie na telefonach, kogo wypchnąć na scenę', seconds: 6 });
         return;
       }
       const winners = rank.slice(0, slots);
       const rest = rank.slice(slots, slots + 4);
       vkAnnounce({
+        kind: 'push',
         kicker: `PUBLICZNOŚĆ WYPYCHA NA SCENĘ (TOP ${winners.length})`,
         title: winners.map(w => w.name).join(' & '),
         sub: winners.map(w => `${w.name}: ${w.votes} gł.`).join('  ·  '),
@@ -4302,6 +4330,7 @@
     }
 
     function vkEnsureStage() {
+      vkCloseAllOverlays();
       if (state.intermission) vkRemote(() => toggleIntermission(false));
       if (vkGalaOpen()) vkRemote(() => closeAwardsGala());
       if (state.currentSlide !== 1) goToSlide(1);
@@ -4311,22 +4340,54 @@
       const idle = state.phase === 'idle';
       const live = state.phase === 'playing' || state.phase === 'paused';
       switch (cmd) {
-        // tryby (zgodność ze starszymi przyciskami)
-        case 'antrakt': vkRemote(() => { if (!state.intermission) toggleIntermission(true); vkRotateAntraktQuote(); }); break;
-        case 'foyer': vkRemote(() => { if (state.intermission) toggleIntermission(false); }); break;
-        case 'gala': vkRemote(() => { if (!vkGalaOpen()) openAwardsGala(); }); break;
+        // tryby (przełączane przez STATE.phase w server.js -> vkApplyPhase; tu tylko czyścimy nakładki)
+        case 'antrakt':
+        case 'gala':
+          vkCloseAllOverlays();
+          break;
+        case 'foyer':
+          vkCloseAllOverlays();
+          vkRemote(() => {
+            if (state.intermission) toggleIntermission(false);
+            if (vkGalaOpen()) closeAwardsGala();
+          });
+          break;
         case 'gala_close': vkRemote(() => { if (vkGalaOpen()) closeAwardsGala(); }); break;
         // przebieg sceny
-        case 'draw_clip': if (idle) { vkEnsureStage(); if (!state.clips.length) showToast('Brak filmów — dodaj je w „Reżyserce”'); else drawDubbingClip(); } break;
-        case 'select_clip': if (idle || state.phase === 'ended') { vkEnsureStage(); selectSpecificClip(p.clipId); } break;
-        case 'draw_time': if (idle && state.hasDrawnClip) { vkEnsureStage(); drawPerformanceTime(); } break;
-        case 'start_show': vkEnsureStage(); vkStartShowFromHost(); break;
-        case 'show_cast_board': vkEnsureStage(); showCastIntroOverlay({ autoAdvance: false }); break;
+        case 'draw_clip':
+          if (state.phase === 'ended' || state.originalPreviewMode) resetStageForNextRound();
+          if (state.phase === 'idle') {
+            vkEnsureStage();
+            if (!state.clips.length) showToast('Brak filmów — dodaj je w „Reżyserce”');
+            else drawDubbingClip();
+          }
+          break;
+        case 'select_clip':
+          if (state.phase === 'ended' || state.originalPreviewMode) resetStageForNextRound();
+          if (state.phase === 'idle') { vkEnsureStage(); selectSpecificClip(p.clipId); }
+          break;
+        case 'draw_time':
+          if (idle) { vkEnsureStage(); drawPerformanceTime(); }
+          break;
+        case 'start_show':
+          if (state.phase === 'cast_intro') skipCastIntroIfActive();
+          else { vkEnsureStage(); vkStartShowFromHost(); }
+          break;
+        case 'show_cast_board':
+        case 'cast_board_toggle':
+          if (vkIsVisible('cast-intro-overlay')) {
+            if (state.phase === 'cast_intro') skipCastIntroIfActive();
+            else hideCastIntroOverlay();
+          } else {
+            vkEnsureStage();
+            showCastIntroOverlay({ autoAdvance: false });
+          }
+          break;
         case 'skip_cast_intro': skipCastIntroIfActive(); break;
-        case 'time_plus': if (idle && state.hasDrawnClip) adjustDuration(10); break;
-        case 'time_minus': if (idle && state.hasDrawnClip) adjustDuration(-10); break;
-        case 'time_mode': if (idle) setTimeMode(p.mode); break;
-        case 'preview3s': if (idle && state.hasDrawnClip) triggerThreeSecondPreview(); break;
+        case 'time_plus': if (idle) adjustDuration(10); break;
+        case 'time_minus': if (idle) adjustDuration(-10); break;
+        case 'time_mode': setTimeMode(p.mode); break;
+        case 'preview3s': if (idle && state.hasDrawnClip) { vkEnsureStage(); triggerThreeSecondPreview(); } break;
         case 'tech_test': if (idle) { vkEnsureStage(); startTechnicalTest(); } break;
         case 'pause_toggle': if (live) togglePausePerformance(); break;
         case 'restart': if (live) restartCurrentScene(); break;
@@ -4334,7 +4395,14 @@
         case 'stop': if (vkIsPerforming() || state.phase === 'ended') finishPerformance(false); break;
         case 'mute_toggle': toggleVideoMute(); break;
         case 'original': if (state.phase === 'ended' || state.originalPreviewMode) playOriginalSnippet(); break;
-        case 'next_round': if (state.phase === 'ended' || (state.phase === 'playing' && state.originalPreviewMode)) resetStageForNextRound(); break;
+        case 'next_round':
+          vkCloseAllOverlays();
+          if (state.phase === 'ended' || (state.phase === 'playing' && state.originalPreviewMode) || live) {
+            resetStageForNextRound();
+          } else {
+            vkEnsureStage();
+          }
+          break;
         case 'chronicle_save': {
           const inp = document.getElementById('round-end-actors-input');
           inp.value = String(p.actors || (vkWifiState && vkWifiState.activePair) || '').slice(0, 80);
@@ -4350,17 +4418,31 @@
         case 'grain': if (['off', 'subtle', 'cinema'].includes(p.level)) setGrainLevel(p.level); break;
         case 'calm_toggle': toggleCalmMode(); break;
         case 'fullscreen_toggle': toggleFullscreen(); break;
-        case 'slide': if (idle) goToSlide(Number(p.index) || 0); break;
-        case 'qr_show': openWifiQrModal(); break;
+        case 'slide':
+          if (!live) {
+            vkCloseAllOverlays();
+            goToSlide(Number(p.index) || 0);
+          }
+          break;
+        // nakładki jako przełączniki (ten sam przycisk włącza i wyłącza w każdym momencie!)
+        case 'qr_toggle':
+          if (vkIsVisible('wifi-qr-modal')) closeWifiQrModal();
+          else { vkCloseAllOverlays(); openWifiQrModal(); }
+          break;
+        case 'qr_show': vkCloseAllOverlays(); openWifiQrModal(); break;
         case 'qr_hide': closeWifiQrModal(); break;
-        case 'guide_show': openGuestGuideModal(); break;
+        case 'guide_toggle':
+          if (vkIsVisible('guest-guide-modal')) closeGuestGuideModal();
+          else { vkCloseAllOverlays(); openGuestGuideModal(); }
+          break;
+        case 'guide_show': vkCloseAllOverlays(); openGuestGuideModal(); break;
         case 'guide_hide': closeGuestGuideModal(); break;
-        // podpowiedzi dla aktorów
-        case 'topic_toggle': if (idle) { vkEnsureStage(); toggleTopicModule(); } break;
-        case 'topic_draw': if (idle) { vkEnsureStage(); if (!state.topicEnabled) toggleTopicModule(); else drawRandomTopic(); } break;
-        case 'keywords_toggle': if (idle) { vkEnsureStage(); toggleKeywordsModule(); } break;
-        case 'keywords_draw': if (idle) { vkEnsureStage(); if (!state.keywordsEnabled) toggleKeywordsModule(); else drawRandomKeywords(); } break;
-        case 'use_traps': vkEnsureStage(); vkPullWifiTraps(); break;
+        // podpowiedzi dla aktorów (działają także po scenie, bez blokad!)
+        case 'topic_toggle': toggleTopicModule(); break;
+        case 'topic_draw': if (!state.topicEnabled) toggleTopicModule(); else drawRandomTopic(); break;
+        case 'keywords_toggle': toggleKeywordsModule(); break;
+        case 'keywords_draw': if (!state.keywordsEnabled) toggleKeywordsModule(); else drawRandomKeywords(); break;
+        case 'use_traps': vkPullWifiTraps(); break;
         // dźwięk
         case 'drumroll': playDrumroll(); break;
         case 'fanfare': playFanfareApplause(); break;
@@ -4376,8 +4458,15 @@
         // plansze
         case 'show_result': vkShowRoundResult(); break;
         case 'show_push': vkShowPushRanking(); break;
-        case 'message': vkAnnounce({ kicker: 'OD REŻYSERA', title: String(p.text || '').slice(0, 120), seconds: Number(p.seconds) || 10 }); break;
-        case 'announce_hide': vkHideAnnounce(); hideCastIntroOverlay(); break;
+        case 'message': vkAnnounce({ kind: 'msg', kicker: 'OD REŻYSERA', title: String(p.text || '').slice(0, 120), seconds: Number(p.seconds) || 10 }); break;
+        case 'announce_hide':
+        case 'clear_overlays':
+          vkCloseAllOverlays();
+          if (p && p.all) {
+            if (state.intermission) vkRemote(() => toggleIntermission(false));
+            if (vkGalaOpen()) vkRemote(() => closeAwardsGala());
+          }
+          break;
         default: console.warn('Nieznana komenda TV:', cmd);
       }
       vkReportStatus(true);
@@ -4391,10 +4480,12 @@
       const filt = CINEMA_FILTERS.find(f => f.id === state.activeFilterId) || CINEMA_FILTERS[0];
       const track = state.foyerTracks[state.foyerTrackIndex];
       const qr = document.getElementById('wifi-qr-modal');
+      const guide = document.getElementById('guest-guide-modal');
       const ann = document.getElementById('tv-announce');
       const voting = document.getElementById('tv-voting-overlay');
       const banner = document.getElementById('round-end-banner');
       const castOv = document.getElementById('cast-intro-overlay');
+      const annOpen = Boolean(ann && !ann.classList.contains('hidden'));
       return {
         phase: state.phase,
         slide: state.currentSlide,
@@ -4402,7 +4493,9 @@
         intermission: Boolean(state.intermission),
         gala: vkGalaOpen(),
         qrOpen: Boolean(qr && !qr.classList.contains('hidden')),
-        announce: Boolean(ann && !ann.classList.contains('hidden')),
+        guideOpen: Boolean(guide && !guide.classList.contains('hidden')),
+        announce: annOpen,
+        announceKind: annOpen ? vkAnnounceKind : '',
         castBoardOpen: Boolean(castOv && !castOv.classList.contains('hidden')),
         votingScreen: Boolean(voting && !voting.classList.contains('hidden')),
         roundEndBanner: Boolean(banner && !banner.classList.contains('hidden')),

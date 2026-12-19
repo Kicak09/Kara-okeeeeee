@@ -371,6 +371,7 @@
           <span class="dot" id="tvDot"></span>
           <span id="tvScreenLabel">TV niepołączony</span>
         </span>
+        <button class="tab-btn danger hidden" id="quickClearOverlayBtn" type="button" data-tv="clear_overlays" data-all="1" style="border-color:rgba(224,108,117,0.65);color:#ffd9dc;background:rgba(138,18,36,0.45)">✕ Ukryj na TV</button>
         <div class="metrics">
           <span class="metric-pill">Tel: <strong id="guestStat">0</strong></span>
           <span class="metric-pill">Głosy: <strong id="voteStat">0/0</strong></span>
@@ -380,6 +381,8 @@
         <button class="tab-btn active" id="tab-0" onclick="switchTab(0)">01 Scena</button>
         <button class="tab-btn" id="tab-1" onclick="switchTab(1)">02 Publiczność</button>
         <button class="tab-btn" id="tab-2" onclick="switchTab(2)">03 Kronika &amp; QR</button>
+        <button class="tab-btn" type="button" id="topQrBtn" data-tv="qr_toggle" title="Włącz lub wyłącz kod QR na ekranie TV">QR na TV</button>
+        <button class="tab-btn" type="button" id="topGuideBtn" data-tv="guide_toggle" title="Włącz lub wyłącz podgląd ekranów gości na TV">Podgląd tel.</button>
         <button class="tab-btn gear" type="button" onclick="const d=document.getElementById('tvSettingsDrawer');d.open=!d.open;">⚙ Ustawienia TV</button>
       </div>
     </div>
@@ -469,7 +472,7 @@
                 </div>
                 <div class="pilot-grid two">
                   <button data-tv="original">Oryginał</button>
-                  <button data-tv="show_cast_board">Plansza ról</button>
+                  <button data-tv="show_cast_board" id="pilotCastBoardBtn">Plansza ról</button>
                 </div>
               </div>
             </div>
@@ -479,9 +482,11 @@
           <div class="improv-box">
             <div class="stage-head" style="margin-bottom:6px">
               <span class="pilot-label" style="color:var(--ink-stone)">💬 Wyzwanie improv (opcjonalne)</span>
-              <span style="display:flex;gap:5px;flex-wrap:wrap">
+              <span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
                 <button class="sm" data-tv="topic_draw" id="pilotTopic">Temat</button>
+                <button class="sm danger hidden" data-tv="topic_toggle" id="pilotTopicOff" title="Wyłącz temat na TV">✕</button>
                 <button class="sm" data-tv="keywords_draw" id="pilotKeywords">3 słowa</button>
+                <button class="sm danger hidden" data-tv="keywords_toggle" id="pilotKeywordsOff" title="Wyłącz 3 słowa na TV">✕</button>
                 <button class="sm" data-tv="use_traps">Słowa gości</button>
               </span>
             </div>
@@ -570,11 +575,11 @@
             <button data-tv="chronicle_save">Zapisz parę</button>
           </div>
 
-          <div class="pilot-label">Plansze i komunikaty na TV</div>
+          <div class="pilot-label">Plansze i komunikaty na TV (klik = włącz / wyłącz)</div>
           <div class="pilot-grid">
-            <button data-tv="show_result">Wynik rundy</button>
-            <button data-tv="show_push">Wypchnięcie</button>
-            <button data-tv="announce_hide">Ukryj planszę</button>
+            <button data-tv="show_result" id="pilotResultBtn">Wynik rundy</button>
+            <button data-tv="show_push" id="pilotPushBtn">Wypchnięcie</button>
+            <button class="danger" data-tv="clear_overlays" data-all="1">✕ Ukryj wszystko</button>
           </div>
           <div style="display:flex;gap:6px;margin-bottom:8px">
             <input id="tvMessage" placeholder="Wiadomość na TV, np. 5 minut przerwy!" maxlength="120" onkeydown="if(event.key==='Enter')sendTvMessage()">
@@ -600,12 +605,12 @@
           <div class="pilot-grid four">
             <button data-tv="slide" data-index="0">Instrukcja</button>
             <button data-tv="slide" data-index="1">Panel sceny</button>
-            <button data-tv="qr_show">Pokaż QR</button>
-            <button data-tv="qr_hide">Ukryj QR</button>
+            <button data-tv="qr_toggle" id="modalQrBtn">QR na TV</button>
+            <button data-tv="guide_toggle" id="modalGuideBtn">Podgląd tel.</button>
           </div>
           <div class="pilot-grid two">
             <button data-tv="tech_test">Próba tech. (15s)</button>
-            <button data-tv="guide_show">Podgląd tel. na TV</button>
+            <button data-tv="show_cast_board" id="modalCastBoardBtn">Plansza ról</button>
           </div>
 
           <div class="pilot-label">Dźwięk i muzyka poczekalni</div>
@@ -1087,6 +1092,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.mode) payload.mode = b.dataset.mode;
   if (b.dataset.level) payload.level = b.dataset.level;
   if (b.dataset.index) payload.index = Number(b.dataset.index);
+  if (b.dataset.all === '1') payload.all = true;
   sendTvCmd(b.dataset.tv, payload, true);
   b.style.transform = 'scale(0.95)';
   setTimeout(() => { b.style.transform = ''; }, 120);
@@ -1132,14 +1138,16 @@ function renderPilot(s) {
   const t = s.tvStatus;
   const online = Boolean(s.tvOnline && t);
   document.getElementById('tvDot').classList.toggle('on', online);
-  document.querySelectorAll('#pane-0 [data-tv]').forEach(b => { b.disabled = !online; });
+  document.querySelectorAll('#hostApp [data-tv]').forEach(b => { b.disabled = !online; });
   renderManualClipSelect(s);
 
   document.getElementById('hostViewFull').classList.toggle('active', s.viewMode === 'full');
   document.getElementById('hostViewStandalone').classList.toggle('active', s.viewMode !== 'full');
 
+  const clearBtn = document.getElementById('quickClearOverlayBtn');
   if (!online) {
     document.getElementById('tvScreenLabel').textContent = 'TV niepołączony';
+    if (clearBtn) clearBtn.classList.add('hidden');
     return;
   }
   let screen = TV_PHASE_LABELS[t.phase] || t.phase;
@@ -1149,7 +1157,21 @@ function renderPilot(s) {
   if (t.gala) screen = 'Gala';
   if (t.announce) screen += ' + plansza';
   if (t.qrOpen) screen += ' + QR';
+  if (t.guideOpen) screen += ' + podgląd tel.';
   document.getElementById('tvScreenLabel').textContent = 'Na TV: ' + screen;
+
+  // Dynamiczny przycisk szybkiego zamykania aktywnej nakładki na TV (zawsze w górnym pasku!)
+  if (clearBtn) {
+    let ovLabel = '';
+    if (t.qrOpen) ovLabel = '✕ Ukryj QR';
+    else if (t.guideOpen) ovLabel = '✕ Ukryj podgląd';
+    else if (t.castBoardOpen && t.phase !== 'cast_intro') ovLabel = '✕ Ukryj role';
+    else if (t.announce) ovLabel = '✕ Ukryj planszę';
+    else if (t.intermission) ovLabel = '✕ Wyłącz Antrakt';
+    else if (t.gala) ovLabel = '✕ Zamknij Galę';
+    clearBtn.classList.toggle('hidden', !ovLabel);
+    if (ovLabel) clearBtn.textContent = ovLabel;
+  }
 
   const idle = t.phase === 'idle';
   const live = t.phase === 'playing' || t.phase === 'paused';
@@ -1173,40 +1195,34 @@ function renderPilot(s) {
   document.getElementById('pilotClipMeta').textContent = (t.hasDrawnClip || live || ended) ? metaParts.join(' · ') : '';
   document.getElementById('pilotTime').textContent = live ? fmtTime(t.remaining) : (t.hasDrawnTime || t.hasDrawnClip ? fmtTime(t.duration) : '--:--');
 
-  const en = (cmd, on) => document.querySelectorAll(`#pane-0 [data-tv="${cmd}"]`).forEach(b => { b.disabled = !on; });
-  en('draw_clip', idle && t.clipsTotal > 0);
-  en('draw_time', idle && t.hasDrawnClip);
+  // Tylko absolutnie konieczne blokady (np. Pauza gdy nie leci film) — reszta ZAWSZE klikalna!
+  const en = (cmd, on) => document.querySelectorAll(`#hostApp [data-tv="${cmd}"]`).forEach(b => { b.disabled = !on; });
+  en('draw_clip', !live && t.clipsTotal > 0);
+  en('draw_time', idle);
   en('start_show', (idle && (t.hasDrawnClip || t.clipsTotal === 0)) || castIntro);
-  en('time_minus', idle && t.hasDrawnClip);
-  en('time_plus', idle && t.hasDrawnClip);
+  en('time_minus', idle);
+  en('time_plus', idle);
   en('preview3s', idle && t.hasDrawnClip);
-  en('show_cast_board', idle);
   en('tech_test', idle);
-  en('time_mode', idle);
   en('pause_toggle', live);
   en('restart', live);
   en('end_scene', live || ['curtain_opening', 'cast_intro', 'countdown', 'preview3s'].includes(t.phase));
   en('mute_toggle', live || ended || t.originalPreview);
   en('original', ended || t.originalPreview);
   en('chronicle_save', ended);
-  en('next_round', ended || t.originalPreview);
-  en('slide', idle);
-  en('topic_draw', idle);
-  en('keywords_draw', idle);
+  en('next_round', ended || t.originalPreview || live);
+  en('slide', !live);
   en('foyer_prev', t.foyerTracks > 0);
   en('foyer_next', t.foyerTracks > 0);
-  en('announce_hide', t.announce || t.castBoardOpen);
-  en('qr_show', !t.qrOpen);
-  en('qr_hide', t.qrOpen);
 
   const startBtn = document.getElementById('pilotStartBtn');
   if (startBtn) {
     startBtn.textContent = castIntro ? '▶ Do 3–2–1' : '▶ Start';
   }
 
-  document.querySelectorAll('#pane-0 [data-tv="time_mode"]').forEach(b => b.classList.toggle('active', b.dataset.mode === t.timeMode));
-  document.querySelectorAll('#pane-0 [data-tv="grain"]').forEach(b => b.classList.toggle('active', b.dataset.level === t.grain));
-  document.querySelectorAll('#pane-0 [data-tv="slide"]').forEach(b => b.classList.toggle('active', idle && Number(b.dataset.index) === t.slide));
+  document.querySelectorAll('#hostApp [data-tv="time_mode"]').forEach(b => b.classList.toggle('active', b.dataset.mode === t.timeMode));
+  document.querySelectorAll('#hostApp [data-tv="grain"]').forEach(b => b.classList.toggle('active', b.dataset.level === t.grain));
+  document.querySelectorAll('#hostApp [data-tv="slide"]').forEach(b => b.classList.toggle('active', !live && Number(b.dataset.index) === t.slide));
   const flag = (id, on, label) => { const b = document.getElementById(id); if (!b) return; b.classList.toggle('active', !!on); if (label) b.textContent = label; };
   flag('pilotPause', t.phase === 'paused', t.phase === 'paused' ? '▶ Wznów' : 'Pauza');
   flag('pilotMute', !t.videoMuted, t.videoMuted ? 'Dźwięk: WYŁ.' : 'Dźwięk: WŁ.');
@@ -1216,6 +1232,20 @@ function renderPilot(s) {
   flag('pilotSfx', t.sfx, t.sfx ? 'Efekty: WŁ.' : 'Efekty: WYŁ.');
   flag('pilotTopic', t.topicEnabled, t.topicEnabled ? 'Nowy temat' : 'Temat');
   flag('pilotKeywords', t.keywordsEnabled, t.keywordsEnabled ? 'Nowe 3 słowa' : '3 słowa');
+  const tOff = document.getElementById('pilotTopicOff');
+  if (tOff) tOff.classList.toggle('hidden', !t.topicEnabled);
+  const kOff = document.getElementById('pilotKeywordsOff');
+  if (kOff) kOff.classList.toggle('hidden', !t.keywordsEnabled);
+
+  // Podświetlenie aktywnych nakładek-przełączników (2. klik tym samym przyciskiem wyłącza!)
+  flag('topQrBtn', t.qrOpen, t.qrOpen ? 'QR: WŁ.' : 'QR na TV');
+  flag('modalQrBtn', t.qrOpen, t.qrOpen ? 'QR: WŁ.' : 'QR na TV');
+  flag('topGuideBtn', t.guideOpen, t.guideOpen ? 'Podgląd: WŁ.' : 'Podgląd tel.');
+  flag('modalGuideBtn', t.guideOpen, t.guideOpen ? 'Podgląd: WŁ.' : 'Podgląd tel.');
+  flag('pilotCastBoardBtn', t.castBoardOpen, t.castBoardOpen ? 'Ukryj role' : 'Plansza ról');
+  flag('modalCastBoardBtn', t.castBoardOpen, t.castBoardOpen ? 'Ukryj role' : 'Plansza ról');
+  flag('pilotResultBtn', t.announce && t.announceKind === 'result', (t.announce && t.announceKind === 'result') ? 'Ukryj wynik' : 'Wynik rundy');
+  flag('pilotPushBtn', t.announce && t.announceKind === 'push', (t.announce && t.announceKind === 'push') ? 'Ukryj wypchn.' : 'Wypchnięcie');
   flag('pilotFoyer', t.foyerPlaying, t.foyerTracks ? (t.foyerPlaying ? 'Muzyka: gra' : 'Muzyka: cisza') : 'Brak muzyki');
   document.getElementById('pilotFilter').textContent = t.filter || '—';
   const promptParts = [];

@@ -953,8 +953,9 @@ function startServer(options = {}) {
           STATE.lastTvCmd = { seq: STATE.tvCmdSeq, cmd, payload, ts: Date.now() };
           // Kolejka: kilka szybkich kliknięć pod rząd nie gubi komend.
           STATE.tvCmdQueue = (STATE.tvCmdQueue || []).concat([STATE.lastTvCmd]).slice(-30);
-          if (cmd === "antrakt") STATE.phase = "antrakt";
-          else if (cmd === "gala") STATE.phase = "gala";
+          if (cmd === "antrakt") STATE.phase = (STATE.phase === "antrakt") ? "foyer" : "antrakt";
+          else if (cmd === "gala") STATE.phase = (STATE.phase === "gala") ? "foyer" : "gala";
+          else if (cmd === "clear_overlays" && payload && payload.all && (STATE.phase === "antrakt" || STATE.phase === "gala")) STATE.phase = "foyer";
           else if (cmd === "foyer") STATE.phase = "foyer";
           saveState();
           return sendJson(res, { ok: true, state: computeSummary(true) });

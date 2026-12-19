@@ -1,7 +1,7 @@
 {
   "name": "sala-projekcyjna-35mm",
   "productName": "Sala Projekcyjna 35mm",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Video Karaoke — Sala Projekcyjna 35mm z wbudowanym serwerem Wi-Fi dla gości i Reżyserki",
   "main": "main.js",
   "scripts": {
