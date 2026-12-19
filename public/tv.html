@@ -300,6 +300,25 @@
 
     /* Tryb pełny (host + telefony): ukrywa przyciski sterujące na ekranie TV */
     body.tv-mode-full .tv-standalone-only { display: none !important; }
+    /* Gdy duży blok tematu/słów jest na ekranie, małe chipy słów w panelu standalone są duplikatem — chowamy je. */
+    #stage-prompts-showcase:not(.hidden) ~ div #keywords-content-area { display: none !important; }
+    /* Niskie ekrany (np. laptop 1280×720 przy skalowaniu 150%): ciaśniejszy panel sceny, żeby mieścił się między paskami. */
+    /* Kolejność w panelu sceny: najpierw to, co widzi publiczność, i główny przycisk akcji;
+       przełączniki modułów i opcje obrazu niżej (na niskim ekranie — po przewinięciu). */
+    #stage-sequence-box:not(.hidden) { display: flex; flex-direction: column; gap: 0.625rem; }
+    #stage-sequence-box > * { margin-top: 0 !important; }
+    #standalone-modules-row { order: 5; }
+    #standalone-options-row { order: 6; }
+    #standalone-remaining-row { order: 7; }
+    @media (max-height: 820px) {
+      #stage-sequence-box:not(.hidden) { gap: 0.4rem; }
+      #stage-topic-big-text { font-size: 1.85rem; line-height: 1.15; }
+      #stage-keywords-big-list > span { font-size: 1.15rem; padding: 0.2rem 0.85rem; }
+      #stage-topic-big-box, #stage-keywords-big-box { padding-top: 0.4rem; padding-bottom: 0.45rem; }
+      #stage-cast-banner { padding-top: 0.35rem; padding-bottom: 0.4rem; margin-bottom: 0.4rem; }
+      #drawn-clip-card { padding-top: 0.4rem; padding-bottom: 0.45rem; }
+      #drawn-clip-title { font-size: 1.75rem; }
+    }
     body:not(.tv-mode-full) .tv-full-only { display: none !important; }
     body.tv-mode-full #top-toolbar { opacity: 0.14; }
     body.tv-mode-full #top-toolbar:hover,
@@ -703,8 +722,8 @@
         </div>
 
         <!-- CENTRALNY PANEL REŻYSERSKI NA KURTYNIE -->
-        <div id="curtain-stage-ui" class="absolute inset-0 flex items-center justify-center px-4 sm:px-6 pt-9 pb-11 pointer-events-auto transition-opacity duration-500">
-          <div class="relative w-full max-w-4xl max-h-[89vh] overflow-y-auto studio-scroll bg-[#131117]/95 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-5 py-4 sm:px-8 sm:py-5 text-center shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
+        <div id="curtain-stage-ui" class="absolute inset-0 flex items-center justify-center px-4 sm:px-6 pt-[60px] pb-[72px] pointer-events-auto transition-opacity duration-500">
+          <div class="relative w-full max-w-4xl max-h-full overflow-y-auto studio-scroll bg-[#131117]/95 border border-[rgba(243,239,230,0.16)] rounded-[2px] px-5 py-4 sm:px-8 sm:py-5 text-center shadow-[0_32px_96px_rgba(0,0,0,0.95)]">
             <span class="vf-mark vf-tl"></span><span class="vf-mark vf-tr"></span>
             <span class="vf-mark vf-bl"></span><span class="vf-mark vf-br"></span>
 
@@ -807,7 +826,7 @@
               </div>
 
               <!-- STEROWANIE MODUŁAMI TEMATU I 3 SŁÓW (TYLKO TRYB STANDALONE) -->
-              <div class="tv-standalone-only grid grid-cols-1 md:grid-cols-2 gap-2.5 text-left">
+              <div id="standalone-modules-row" class="tv-standalone-only grid grid-cols-1 md:grid-cols-2 gap-2.5 text-left">
                 <!-- Temat sceny -->
                 <div class="rounded-[2px] border border-[rgba(243,239,230,0.12)] bg-[#0E0C12]/90 px-3.5 py-2">
                   <div class="flex items-center justify-between gap-2">
@@ -897,7 +916,7 @@
               </div>
 
               <!-- Pasek opcji obrazu i zatrzymania na koniec (TYLKO TRYB STANDALONE) -->
-              <div class="tv-standalone-only pt-2.5 border-t border-[rgba(243,239,230,0.1)] flex flex-wrap items-center justify-between gap-2 text-left">
+              <div id="standalone-options-row" class="tv-standalone-only pt-2.5 border-t border-[rgba(243,239,230,0.1)] flex flex-wrap items-center justify-between gap-2 text-left">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <select id="curtain-filter-select" onchange="setCinemaFilter(this.value)" title="Filtr kinowy" class="bg-[#1B1822] border border-[rgba(201,162,91,0.35)] text-[#F3EFE6] font-mono-studio text-[10px] px-2 py-1 rounded-[2px] focus:outline-none cursor-pointer"></select>
                   <button type="button" id="curtain-letterbox-btn" onclick="toggleLetterbox()" class="px-2 py-1 rounded-[2px] border font-mono-studio text-[10px] uppercase transition cursor-pointer">2.39:1 WYŁ</button>
@@ -910,7 +929,7 @@
                 </label>
               </div>
 
-              <p class="tv-standalone-only font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#666057]">
+              <p id="standalone-remaining-row" class="tv-standalone-only font-mono-studio text-[10px] uppercase tracking-[0.16em] text-[#666057]">
                 POZOSTAŁO NIEGRANYCH ROLEK: <span id="stage-remaining-count" class="text-[#C9A25B]">0</span> / <span id="stage-total-count" class="text-[#A39B8F]">0</span>
               </p>
             </div>
