@@ -98,37 +98,47 @@
 
   button {
     cursor: pointer; border: 1px solid rgba(243, 239, 230, 0.16); background: var(--bg-elevated);
-    color: var(--ink-paper); border-radius: 2px; padding: 9px 12px;
-    font-family: var(--font-mono); font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
-    transition: 0.12s;
+    color: var(--ink-paper); border-radius: 4px; padding: 10px 12px;
+    font-family: var(--font-sans); font-weight: 600; font-size: 13px; letter-spacing: 0.01em;
+    line-height: 1.2; transition: 0.12s;
   }
   button:active { transform: scale(0.98); }
   button.primary { background: var(--brass); color: var(--bg-void); border-color: var(--brass); font-weight: 700; }
-  button.danger { background: var(--velvet-mid); border-color: var(--velvet-bright); color: var(--ink-paper); }
-  button.sm { padding: 5px 8px; font-size: 10px; }
-  button.active { background: var(--brass); color: var(--bg-void); border-color: var(--brass); }
+  button.danger { background: rgba(138, 18, 36, 0.32); border-color: rgba(224, 108, 117, 0.55); color: #ffd9dc; }
+  button.sm { padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+  button.active { background: var(--brass); color: var(--bg-void); border-color: var(--brass); font-weight: 700; }
 
   input, select {
     width: 100%; background: var(--bg-void); border: 1px solid rgba(243, 239, 230, 0.16);
-    color: var(--ink-paper); border-radius: 2px; padding: 9px 11px; font-size: 14px; font-family: var(--font-sans);
+    color: var(--ink-paper); border-radius: 4px; padding: 10px 11px; font-size: 14px; font-family: var(--font-sans);
   }
   input:focus, select:focus { outline: none; border-color: var(--brass); }
   .wifi-form { display: grid; gap: 6px; flex: 1; min-width: 190px; }
-  .pilot-status { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; margin-bottom: 10px; }
-  .pilot-big { font-family: var(--font-mono); font-size: 26px; color: var(--brass); letter-spacing: 0.04em; }
-  .pilot-clip { font-family: var(--font-serif); font-size: 20px; line-height: 1.15; }
-  .pilot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .pilot-status { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin-bottom: 10px; padding: 10px 12px; background: var(--bg-void); border: 1px solid rgba(243, 239, 230, 0.1); border-radius: 4px; }
+  .pilot-big { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--brass); letter-spacing: 0.04em; line-height: 1; }
+  .pilot-clip { font-family: var(--font-serif); font-size: 21px; line-height: 1.15; font-weight: 600; }
+  .pilot-stage-box { padding: 8px 9px; border-radius: 4px; border: 1px solid rgba(243, 239, 230, 0.08); background: rgba(10, 9, 12, 0.45); margin-bottom: 8px; transition: border-color 0.2s, background 0.2s; }
+  .pilot-stage-box.is-current { border-color: rgba(201, 162, 91, 0.55); background: rgba(201, 162, 91, 0.07); }
+  .pilot-stage-box .pilot-label { margin-top: 0; }
+  .pilot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px; }
+  .pilot-grid:last-child { margin-bottom: 0; }
   .pilot-grid.two { grid-template-columns: repeat(2, 1fr); }
   .pilot-grid.four { grid-template-columns: repeat(4, 1fr); }
-  .pilot-grid button { padding: 11px 6px; font-size: 11px; }
-  .pilot-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-stone); margin: 10px 0 5px; }
-  button:disabled { opacity: 0.35; pointer-events: none; }
+  .pilot-grid.two-wide { grid-template-columns: 1fr 1.6fr; }
+  .pilot-grid button { padding: 11px 8px; min-height: 44px; font-size: 12.5px; }
+  .pilot-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-stone); margin: 10px 0 6px; }
+  button:disabled { opacity: 0.34; pointer-events: none; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #666; margin-right: 6px; vertical-align: middle; }
   .dot.on { background: #34d399; }
 
-  .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
-  @media (max-width: 600px) { .phases { grid-template-columns: repeat(2, 1fr); } }
-  .tv-cmds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  @media (max-width: 520px) { .phases { grid-template-columns: repeat(3, 1fr); } }
+  .phases button { padding: 9px 6px; min-height: 40px; font-size: 12px; }
+  .sub-drawer { margin-top: 8px; border: 1px solid rgba(243, 239, 230, 0.1); border-radius: 4px; background: rgba(10, 9, 12, 0.55); }
+  .sub-drawer summary { list-style: none; cursor: pointer; padding: 9px 11px; gap: 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-stone); display: flex; justify-content: space-between; align-items: center; user-select: none; }
+  .sub-drawer summary::-webkit-details-marker { display: none; }
+  .sub-drawer[open] summary { color: var(--brass); border-bottom: 1px dashed rgba(201, 162, 91, 0.2); }
+  .sub-drawer-body { padding: 9px 11px 11px; }
 
   .chip {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 2px;
@@ -276,87 +286,107 @@
   </div>
 
   <div class="wrap">
-    <!-- ZAKŁADKA 1: SCENA, PILOT TV, OBSADA I ROLE -->
+    <!-- ZAKŁADKA 1: PILOT RUNDY, OBSADA I TRYB WIECZORU -->
     <div id="pane-0">
-      <div class="card accent">
-        <h2><span>Tryb sali (TV + Telefony)</span><span class="sub" id="activePairBadge">Brak obsady</span></h2>
-        <div class="phases">
-          <button class="phase-btn" data-p="foyer" onclick="setPhase('foyer')">Poczekalnia</button>
-          <button class="phase-btn" data-p="projection" onclick="setPhase('projection')">Projekcja</button>
-          <button class="phase-btn" data-p="voting" onclick="setPhase('voting')">Głosowanie</button>
-          <button class="phase-btn" data-p="antrakt" onclick="sendTvCmd('antrakt')">Antrakt</button>
-          <button class="phase-btn" data-p="gala" onclick="sendTvCmd('gala')">Gala</button>
-        </div>
-        <div class="tv-cmds">
-          <button onclick="sendTvCmd('use_traps')">Wrzuć 3 słowa na TV</button>
-          <button onclick="sendTvCmd('toggle_foyer_audio')">Audio Poczekalni</button>
-          <button onclick="sendTvCmd('drumroll')">Werbel na TV</button>
-          <button onclick="sendTvCmd('fanfare')">Fanfary na TV</button>
-        </div>
-      </div>
-
-      <!-- PILOT TV — PRZEBIEG RUNDY (ZATRZYMANIE PO LOSOWANIU + RĘCZNY WYBÓR KLIPU) -->
+      <!-- 1. PILOT TV — ZAWSZE NA SAMEJ GÓRZE, 3 JASNE ETAPY RUNDY -->
       <div class="card accent" id="pilotCard">
-        <h2><span><span class="dot" id="tvDot"></span>Pilot TV &bull; Przebieg rundy</span><span class="sub" id="tvScreenLabel">TV niepołączony</span></h2>
+        <h2>
+          <span><span class="dot" id="tvDot"></span>Pilot rundy</span>
+          <span class="sub" id="tvScreenLabel">TV niepołączony</span>
+        </h2>
+
         <div class="pilot-status">
           <div>
             <div class="sub" id="pilotClipNo">Scena</div>
             <div class="pilot-clip" id="pilotClip">Nie wylosowano</div>
             <div class="sub" id="pilotClipMeta" style="margin-top:2px"></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
+              <span class="sub" id="activePairBadge" style="color:var(--brass);font-weight:600">Brak obsady</span>
+              <a href="#castCard" onclick="event.preventDefault();document.getElementById('castCard').scrollIntoView({behavior:'smooth',block:'start'})" style="font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--ink-stone);text-decoration:none;border-bottom:1px dotted var(--ink-dim)">Zmień ↓</a>
+            </div>
           </div>
           <div class="pilot-big" id="pilotTime">--:--</div>
         </div>
 
-        <div class="pilot-label">1. Wybierz lub wylosuj scenę (zatrzymuje się przed startem)</div>
-        <div class="pilot-grid">
-          <button data-tv="draw_clip">Losuj scenę</button>
-          <button data-tv="draw_time">Losuj czas</button>
-          <button class="primary" data-tv="start_show" id="pilotStartBtn">▶ Start sceny</button>
-        </div>
-        <div style="display:flex;gap:6px;margin-bottom:8px">
-          <select id="manualClipSelect" style="flex:1;font-size:13px">
-            <option value="">— Wybierz konkretną scenę ręcznie —</option>
-          </select>
-          <button type="button" id="manualClipBtn" style="flex-shrink:0" onclick="pickManualClip()">Ustaw</button>
-        </div>
-        <div class="pilot-grid four">
-          <button data-tv="time_minus">−10 s</button>
-          <button data-tv="time_plus">+10 s</button>
-          <button data-tv="preview3s">Podgląd 3 s</button>
-          <button data-tv="show_cast_board">Plansza ról</button>
-        </div>
-        <div class="pilot-grid">
-          <button data-tv="time_mode" data-mode="warmup">Rozgrzewka</button>
-          <button data-tv="time_mode" data-mode="standard">Standard</button>
-          <button data-tv="time_mode" data-mode="final">Finał</button>
+        <!-- ETAP 1: PRZYGOTOWANIE SCENY -->
+        <div class="pilot-stage-box is-current" id="pilotStagePrep">
+          <div class="pilot-label">1. Przygotuj scenę</div>
+          <div class="pilot-grid">
+            <button data-tv="draw_clip">Losuj scenę</button>
+            <button data-tv="draw_time">Losuj czas</button>
+            <button class="primary" data-tv="start_show" id="pilotStartBtn">▶ Start</button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <select id="manualClipSelect" style="flex:1;font-size:13px">
+              <option value="">— Wybierz konkretną scenę —</option>
+            </select>
+            <button type="button" id="manualClipBtn" style="flex-shrink:0" onclick="pickManualClip()">Ustaw</button>
+          </div>
         </div>
 
-        <div class="pilot-label">W trakcie projekcji</div>
-        <div class="pilot-grid four">
-          <button data-tv="pause_toggle" id="pilotPause">Pauza</button>
-          <button data-tv="restart">Od nowa</button>
-          <button data-tv="end_scene">Koniec sceny</button>
-          <button data-tv="mute_toggle" id="pilotMute">Dźwięk filmu</button>
+        <!-- ETAP 2: W TRAKCIE PROJEKCJI -->
+        <div class="pilot-stage-box" id="pilotStageLive">
+          <div class="pilot-label">2. W trakcie sceny</div>
+          <div class="pilot-grid two" style="margin-bottom:6px">
+            <button data-tv="pause_toggle" id="pilotPause">Pauza</button>
+            <button class="danger" data-tv="end_scene">Koniec sceny</button>
+          </div>
+          <div class="pilot-grid two">
+            <button data-tv="restart">Od nowa</button>
+            <button data-tv="mute_toggle" id="pilotMute">Dźwięk: WYŁ.</button>
+          </div>
         </div>
 
-        <div class="pilot-label">Po scenie</div>
-        <div class="pilot-grid">
-          <button data-tv="original">Oryginał</button>
-          <button data-tv="chronicle_save">Para → Kronika</button>
-          <button class="primary" data-tv="next_round">Następna runda</button>
+        <!-- ETAP 3: PO SCENIE -->
+        <div class="pilot-stage-box" id="pilotStageAfter">
+          <div class="pilot-label">3. Po scenie</div>
+          <div class="pilot-grid two-wide">
+            <button data-tv="original">Odsłuch oryginału</button>
+            <button class="primary" data-tv="next_round">Następna runda →</button>
+          </div>
         </div>
 
-        <div class="pilot-label">Podpowiedzi dla aktorów</div>
+        <!-- PODPOWIEDZI (1 PROSTY RZĄD) -->
+        <div class="pilot-label">Podpowiedzi na TV</div>
         <div class="pilot-grid">
           <button data-tv="topic_draw" id="pilotTopic">Temat</button>
           <button data-tv="keywords_draw" id="pilotKeywords">3 słowa</button>
           <button data-tv="use_traps">Słowa gości</button>
         </div>
         <div class="sub" id="pilotPrompts"></div>
+
+        <!-- DODATKOWE NARZĘDZIA RUNDY (ZWINIĘTE, ZERO TŁOKU NA GŁÓWNYM EKRANIE) -->
+        <details class="sub-drawer" id="pilotExtrasDrawer">
+          <summary>
+            <span>Więcej opcji rundy (±10 s, podgląd, dźwięki)</span>
+            <span>▾</span>
+          </summary>
+          <div class="sub-drawer-body">
+            <div class="pilot-label" style="margin-top:0">Korekta czasu i podgląd</div>
+            <div class="pilot-grid four">
+              <button data-tv="time_minus">−10 s</button>
+              <button data-tv="time_plus">+10 s</button>
+              <button data-tv="preview3s">Podgląd 3s</button>
+              <button data-tv="show_cast_board">Plansza ról</button>
+            </div>
+            <div class="pilot-grid">
+              <button data-tv="time_mode" data-mode="warmup">Rozgrzewka</button>
+              <button data-tv="time_mode" data-mode="standard">Standard</button>
+              <button data-tv="time_mode" data-mode="final">Finał</button>
+            </div>
+            <div class="pilot-label">Szybkie efekty na TV</div>
+            <div class="pilot-grid four">
+              <button data-tv="drumroll">Werbel</button>
+              <button data-tv="fanfare">Fanfary</button>
+              <button data-tv="toggle_foyer_audio">Audio tła</button>
+              <button data-tv="chronicle_save">Zapisz</button>
+            </div>
+          </div>
+        </details>
       </div>
 
-      <!-- INTERAKTYWNY KREATOR OBSADY I RÓL (ZARAZ POD PILOTEM RUNDY!) -->
-      <div class="card accent">
+      <!-- 2. OBSADA SCENY & KTO KOGO GRA (ZARAZ POD PILOTEM!) -->
+      <div class="card accent" id="castCard">
         <h2>
           <span>Obsada sceny &amp; kto kogo gra</span>
           <span style="display:flex;gap:6px;align-items:center">
@@ -372,9 +402,9 @@
           <button style="flex-shrink:0" onclick="addManualActor()">+ Osoba</button>
         </div>
 
-        <div class="pilot-label" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center">
-          <span>Wypchnięcie na żywo (<span id="pushCount">0 głosów</span>)</span>
-          <span style="display:flex;gap:5px">
+        <div class="pilot-label" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>Wypchnięcie (<span id="pushCount">0 głosów</span>)</span>
+          <span style="display:flex;gap:5px;flex-shrink:0">
             <button class="sm primary" id="pushApplyTopBtn" onclick="applyTopPushed()">Wstaw TOP 2</button>
             <button class="sm" onclick="post('/api/host/push_clear',{})">Reset</button>
           </span>
@@ -389,6 +419,18 @@
 
         <div class="sub" style="margin-top:8px">
           Po kliknięciu „Wystaw na TV” skład i role wyświetlają się przed startem sceny i automatycznie przechodzą na kartę ocen u gości.
+        </div>
+      </div>
+
+      <!-- 3. TRYB WIECZORU (KOMPAKTOWY — PRZEŁĄCZA SIĘ SAM, TU RĘCZNIE NA ANTRAKT LUB GALĘ) -->
+      <div class="card">
+        <h2><span>Tryb wieczoru (ręcznie)</span><span class="sub">Start/Koniec przełączają same</span></h2>
+        <div class="phases">
+          <button class="phase-btn" data-p="foyer" onclick="setPhase('foyer')">Poczekalnia</button>
+          <button class="phase-btn" data-p="projection" onclick="setPhase('projection')">Projekcja</button>
+          <button class="phase-btn" data-p="voting" onclick="setPhase('voting')">Głosowanie</button>
+          <button class="phase-btn" data-p="antrakt" onclick="sendTvCmd('antrakt')">Antrakt</button>
+          <button class="phase-btn" data-p="gala" onclick="sendTvCmd('gala')">Gala</button>
         </div>
       </div>
 
@@ -967,14 +1009,14 @@ function renderPilot(s) {
   const t = s.tvStatus;
   const online = Boolean(s.tvOnline && t);
   document.getElementById('tvDot').classList.toggle('on', online);
-  document.querySelectorAll('#pilotCard [data-tv]').forEach(b => { b.disabled = !online; });
+  document.querySelectorAll('#pane-0 [data-tv]').forEach(b => { b.disabled = !online; });
   renderManualClipSelect(s);
 
   document.getElementById('hostViewFull').classList.toggle('active', s.viewMode === 'full');
   document.getElementById('hostViewStandalone').classList.toggle('active', s.viewMode !== 'full');
 
   if (!online) {
-    document.getElementById('tvScreenLabel').textContent = 'TV niepołączony — uruchom aplikację na komputerze';
+    document.getElementById('tvScreenLabel').textContent = 'TV niepołączony';
     return;
   }
   let screen = TV_PHASE_LABELS[t.phase] || t.phase;
@@ -983,13 +1025,20 @@ function renderPilot(s) {
   if (t.intermission) screen = 'Antrakt';
   if (t.gala) screen = 'Gala';
   if (t.announce) screen += ' + plansza';
-  if (t.qrOpen) screen += ' + kody QR';
+  if (t.qrOpen) screen += ' + QR';
   document.getElementById('tvScreenLabel').textContent = 'Na TV: ' + screen;
 
   const idle = t.phase === 'idle';
   const live = t.phase === 'playing' || t.phase === 'paused';
   const ended = t.phase === 'ended';
   const castIntro = t.phase === 'cast_intro';
+  const stagePrep = document.getElementById('pilotStagePrep');
+  const stageLive = document.getElementById('pilotStageLive');
+  const stageAfter = document.getElementById('pilotStageAfter');
+  if (stagePrep) stagePrep.classList.toggle('is-current', idle || castIntro);
+  if (stageLive) stageLive.classList.toggle('is-current', live || ['curtain_opening', 'countdown', 'preview3s'].includes(t.phase));
+  if (stageAfter) stageAfter.classList.toggle('is-current', ended || Boolean(t.originalPreview));
+
   document.getElementById('pilotClipNo').textContent = t.clipNumber
     ? ('Rolka #' + String(t.clipNumber).padStart(2, '0') + ' · zostało ' + t.clipsLeft + '/' + t.clipsTotal)
     : (t.clipsTotal ? ('Filmów: ' + t.clipsTotal + ', niezagranych: ' + t.clipsLeft) : 'Brak filmów na TV');
@@ -1001,7 +1050,7 @@ function renderPilot(s) {
   document.getElementById('pilotClipMeta').textContent = (t.hasDrawnClip || live || ended) ? metaParts.join(' · ') : '';
   document.getElementById('pilotTime').textContent = live ? fmtTime(t.remaining) : (t.hasDrawnTime || t.hasDrawnClip ? fmtTime(t.duration) : '--:--');
 
-  const en = (cmd, on) => document.querySelectorAll(`#pilotCard [data-tv="${cmd}"]`).forEach(b => { b.disabled = !on; });
+  const en = (cmd, on) => document.querySelectorAll(`#pane-0 [data-tv="${cmd}"]`).forEach(b => { b.disabled = !on; });
   en('draw_clip', idle && t.clipsTotal > 0);
   en('draw_time', idle && t.hasDrawnClip);
   en('start_show', (idle && (t.hasDrawnClip || t.clipsTotal === 0)) || castIntro);
@@ -1014,6 +1063,7 @@ function renderPilot(s) {
   en('pause_toggle', live);
   en('restart', live);
   en('end_scene', live || ['curtain_opening', 'cast_intro', 'countdown', 'preview3s'].includes(t.phase));
+  en('mute_toggle', live || ended || t.originalPreview);
   en('original', ended || t.originalPreview);
   en('chronicle_save', ended);
   en('next_round', ended || t.originalPreview);
@@ -1028,15 +1078,15 @@ function renderPilot(s) {
 
   const startBtn = document.getElementById('pilotStartBtn');
   if (startBtn) {
-    startBtn.textContent = castIntro ? '▶ Przejdź do 3–2–1' : '▶ Start sceny';
+    startBtn.textContent = castIntro ? '▶ Do 3–2–1' : '▶ Start';
   }
 
-  document.querySelectorAll('#pilotCard [data-tv="time_mode"]').forEach(b => b.classList.toggle('active', b.dataset.mode === t.timeMode));
-  document.querySelectorAll('#pilotCard [data-tv="grain"]').forEach(b => b.classList.toggle('active', b.dataset.level === t.grain));
-  document.querySelectorAll('#pilotCard [data-tv="slide"]').forEach(b => b.classList.toggle('active', idle && Number(b.dataset.index) === t.slide));
-  const flag = (id, on, label) => { const b = document.getElementById(id); b.classList.toggle('active', !!on); if (label) b.textContent = label; };
-  flag('pilotPause', t.phase === 'paused', t.phase === 'paused' ? 'Wznów' : 'Pauza');
-  flag('pilotMute', !t.videoMuted, t.videoMuted ? 'Dźwięk filmu: WYŁ.' : 'Dźwięk filmu: WŁ.');
+  document.querySelectorAll('#pane-0 [data-tv="time_mode"]').forEach(b => b.classList.toggle('active', b.dataset.mode === t.timeMode));
+  document.querySelectorAll('#pane-0 [data-tv="grain"]').forEach(b => b.classList.toggle('active', b.dataset.level === t.grain));
+  document.querySelectorAll('#pane-0 [data-tv="slide"]').forEach(b => b.classList.toggle('active', idle && Number(b.dataset.index) === t.slide));
+  const flag = (id, on, label) => { const b = document.getElementById(id); if (!b) return; b.classList.toggle('active', !!on); if (label) b.textContent = label; };
+  flag('pilotPause', t.phase === 'paused', t.phase === 'paused' ? '▶ Wznów' : 'Pauza');
+  flag('pilotMute', !t.videoMuted, t.videoMuted ? 'Dźwięk: WYŁ.' : 'Dźwięk: WŁ.');
   flag('pilotLetterbox', t.letterbox);
   flag('pilotCalm', t.calm);
   flag('pilotFs', t.fullscreen, t.fullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran');
